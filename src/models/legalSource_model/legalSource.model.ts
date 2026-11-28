@@ -3,8 +3,10 @@ import { Schema, model, Types } from "mongoose";
 export interface ILegalSource {
   organizationId: Types.ObjectId;
   projectId: Types.ObjectId;
-  name: string;               // e.g. "TNCDBR 2019", "NBC 2016 Part 4"
-  editionOrRevision: string | null;
+  name: string;                         // fixed registry label, e.g. "Tamil Nadu Combined Development and Building Rules base text"
+  regCode: string  // code liek : SRC-TNCDBR, SRC-AMEND, SRC-LOCAL, SRC-NBC, SRC-IS
+  editionOrRevision: string | null;     // "Edition / controlled version"
+  amendmentOrGazetteReference: string | null; // "Amendment / Gazette / authority reference"
   verificationStatus: "VERIFIED" | "UNVERIFIED";
   verifiedBy: Types.ObjectId | null;
   verifiedAt: Date | null;
@@ -18,7 +20,9 @@ const legalSourceSchema = new Schema<ILegalSource>(
     organizationId: { type: Schema.Types.ObjectId, ref: "OrganizationModel", required: true },
     projectId: { type: Schema.Types.ObjectId, ref: "ProjectModel", required: true },
     name: { type: String, required: true, trim: true },
+    regCode: { type: String, required: true, trim: true },
     editionOrRevision: { type: String, default: null },
+    amendmentOrGazetteReference: { type: String, default: null },
     verificationStatus: { type: String, enum: ["VERIFIED", "UNVERIFIED"], default: "UNVERIFIED" },
     verifiedBy: { type: Schema.Types.ObjectId, ref: "UserModel", default: null },
     verifiedAt: { type: Date, default: null },

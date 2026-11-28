@@ -5,7 +5,7 @@ import * as categoryController from "../../controllers/formula_controller/formul
 const formulaCategoryRoutes = Router();
 
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
-const writeRoles = multiAuthRole("owner", "admin", "cto");
+const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 // "dropdown" and "inactive" registered BEFORE "/:categoryId" — otherwise
 // Express treats them as a categoryId param value.

@@ -7,18 +7,21 @@ import {LegalSourceModel, type  ILegalSource } from "../../models/legalSource_mo
 
 interface ICreateLegalSourceInput {
   name: string;
+  regCode: string;
   editionOrRevision?: string;
+  amendmentOrGazetteReference?: string;
   notes?: string;
 }
 
 interface IUpdateLegalSourceInput {
   name?: string;
+  amendmentOrGazetteReference?:string;
   editionOrRevision?: string;
   notes?: string;
 }
 
-const ALLOWED_CREATE_FIELDS: (keyof ICreateLegalSourceInput)[] = ["name", "editionOrRevision", "notes"];
-const ALLOWED_UPDATE_FIELDS: (keyof IUpdateLegalSourceInput)[] = ["name", "editionOrRevision", "notes"];
+const ALLOWED_CREATE_FIELDS: (keyof ICreateLegalSourceInput)[] = ["name", "regCode", "editionOrRevision", "amendmentOrGazetteReference", "notes"];
+const ALLOWED_UPDATE_FIELDS: (keyof IUpdateLegalSourceInput)[] = ["name", "editionOrRevision", "amendmentOrGazetteReference", "notes"];
 
 const assertProjectBelongsToOrg = async (organizationId: string, projectId: string): Promise<void> => {
   if (!isValidObjectId(organizationId)) throw new ApiError(400, "Invalid organizationId");
@@ -56,7 +59,7 @@ export const createLegalSource = async (
 export const getLegalSources = async (
   organizationId: string,
   projectId: string
-): Promise<{ sources: ILegalSource[] }> => {
+): Promise<{sources: ILegalSource[] }> => {
   await assertProjectBelongsToOrg(organizationId, projectId);
 
   const sources = await LegalSourceModel.find({ organizationId, projectId, isActive: true })
@@ -64,7 +67,7 @@ export const getLegalSources = async (
     .populate("createdBy", "_id userName")
     .sort({ createdAt: -1 });
 
-  return { sources };
+  return {sources} ;
 };
 
 export const getLegalSourceById = async (

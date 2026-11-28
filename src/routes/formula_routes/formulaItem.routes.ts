@@ -6,7 +6,7 @@ import * as itemController from "../../controllers/formula_controller/formula_it
 const formulaItemRoutes = Router();
 
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
-const writeRoles = multiAuthRole("owner", "admin", "cto");
+const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 // "inactive" registered BEFORE "/:itemId" — otherwise Express treats
 // "inactive" as an itemId param value.

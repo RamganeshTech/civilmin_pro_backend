@@ -122,8 +122,9 @@ export const loginUser = async (
         throw new ApiError(401, "Invalid email or password");
     }
 
+    
     //   const token = generateToken(user._id.toString());
-    const token = generateToken({ userId: user._id.toString(), email, role: user.role, userName: user.userName, organizationId: user.organizationId.toString() });
+    const token = generateToken({ userId: user._id.toString(), email, role: user.role, userName: user.userName, organizationId: user.organizationId._id.toString() });
 
     return { user, token };
 };
@@ -216,4 +217,24 @@ export const getAllUsers = async (
     ]);
 
     return { users, total, page, limit };
+};
+
+
+
+
+export const getUsersDropDown = async (
+    organizationId: string,
+    filters: UserFilters
+): Promise<{ users: IUser[];}> => {
+    const { isActive } = filters;
+
+    const query: Record<string, any> = { organizationId };
+
+    if (isActive !== undefined) query.isActive = isActive;
+
+    const users = await UserModel.find(query)
+            .select("-password -permission -resetPasswordToken -resetPasswordExpires -profileImage")
+            .sort({ createdAt: -1 })
+       
+    return { users };
 };

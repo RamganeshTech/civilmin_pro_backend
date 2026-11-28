@@ -106,34 +106,58 @@ export const getMe = async (
 };
 
 
-export const updateProfileImage = async (
-  req: RoleBasedRequest,
-  res: Response,
-  next: NextFunction
+
+export const getUserDropDown = async (
+    req: RoleBasedRequest,
+    res: Response,
+    next: NextFunction
 ): Promise<void> => {
-  try {
-    const { organizationId, userId } = req.params;
-    const file = req.file;
+    try {
+        const { organizationId } = req.user!;
+        const { isActive = "true" } = req.query;
+console.log('orgniaziaton', organizationId)
+        const result = await authService.getUsersDropDown(organizationId, {
+            isActive: isActive === undefined ? undefined : isActive === "true",
+        });
 
-    if (!organizationId) {
-      res.status(400).json({ ok: false, message: "organizationId is required" });
-      return;
-    }
-    if (!userId) {
-      res.status(400).json({ ok: false, message: "userId is required" });
-      return;
-    }
-    if (!file) {
-      res.status(400).json({ ok: false, message: "file is required" });
-      return;
-    }
+        res.status(200).json({ ok: true, data: result.users });
 
-    const result = await authService.updateProfileImage(organizationId, userId, file);
+    } catch (error) {
+        next(error);
+    }
+};
 
-    res.status(200).json({ ok: true, data: result, message: "Profile image updated successfully" });
-  } catch (error) {
-    next(error);
-  }
+
+
+
+export const updateProfileImage = async (
+    req: RoleBasedRequest,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { organizationId, userId } = req.params;
+        const file = req.file;
+
+        if (!organizationId) {
+            res.status(400).json({ ok: false, message: "organizationId is required" });
+            return;
+        }
+        if (!userId) {
+            res.status(400).json({ ok: false, message: "userId is required" });
+            return;
+        }
+        if (!file) {
+            res.status(400).json({ ok: false, message: "file is required" });
+            return;
+        }
+
+        const result = await authService.updateProfileImage(organizationId, userId, file);
+
+        res.status(200).json({ ok: true, data: result, message: "Profile image updated successfully" });
+    } catch (error) {
+        next(error);
+    }
 };
 
 export const userAuthenticated = async (

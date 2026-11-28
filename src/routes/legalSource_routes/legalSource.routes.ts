@@ -5,7 +5,7 @@ import * as legalSourceController from "../../controllers/legalSource_controller
 const legalSourceRoutes = Router();
 
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
-const writeRoles = multiAuthRole("owner", "admin", "cto");
+const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 legalSourceRoutes.post("/v1/:organizationId/:projectId", writeRoles, legalSourceController.createLegalSource);
 

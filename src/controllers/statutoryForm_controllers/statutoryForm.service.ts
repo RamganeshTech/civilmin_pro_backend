@@ -21,8 +21,8 @@ const assertProjectBelongsToOrg = async (organizationId: string, projectId: stri
   if (!isValidObjectId(organizationId)) throw new ApiError(400, "Invalid organizationId");
   if (!isValidObjectId(projectId)) throw new ApiError(400, "Invalid projectId");
 
-//   const project = await ProjectModel.findOne({ _id: projectId, organizationId, isActive: true });
-//   if (!project) throw new ApiError(404, "Project not found for this organization");
+  //   const project = await ProjectModel.findOne({ _id: projectId, organizationId, isActive: true });
+  //   if (!project) throw new ApiError(404, "Project not found for this organization");
 };
 
 export const initializeStatutoryForms = async (
@@ -42,6 +42,7 @@ export const initializeStatutoryForms = async (
     projectId,
     formId: f.formId,
     gateId: f.gateId,
+    source: f.source,
     createdBy,
   }));
 
@@ -74,6 +75,26 @@ export const getStatutoryFormById = async (
   await assertProjectBelongsToOrg(organizationId, projectId);
 
   const form = await StatutoryFormModel.findOne({ organizationId, projectId, formId, isActive: true })
+    .populate("createdBy", "_id userName")
+    .populate("evidenceIds", "_id proof")
+    .populate("signOff.actorId", "_id userName");
+
+  if (!form) throw new ApiError(404, "Statutory form not found");
+
+  return { form };
+};
+
+
+export const getStatutoryFormByIdV2 = async (
+  organizationId: string,
+  projectId: string,
+  recordId: string
+): Promise<{ form: IStatutoryForm }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
+
+  if (!isValidObjectId(recordId)) throw new ApiError(400, "Invalid form record id");
+
+  const form = await StatutoryFormModel.findOne({ organizationId, projectId, _id: recordId, isActive: true })
     .populate("createdBy", "_id userName")
     .populate("evidenceIds", "_id proof")
     .populate("signOff.actorId", "_id userName");
@@ -159,4 +180,63 @@ export const areAllFormsCompleteForGate = async (projectId: string, gateId: stri
     status: "DRAFT",
   });
   return incompleteCount === 0;
+};
+
+
+
+
+import crypto from "crypto";
+import { EvidenceModel } from "../../models/evidence_model/evidence.model.js"; // adjust path
+import { processFiles } from "../../utils/s3Upload.js";
+
+interface IProofActor {
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+}
+
+export const uploadStatutoryProofs = async (
+  organizationId: string,
+  projectId: string,
+  formId: string,
+  files: Express.Multer.File[],
+  actor: IProofActor
+): Promise<{ form: IStatutoryForm }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
+
+  const form = await StatutoryFormModel.findOne({ organizationId, projectId, formId, isActive: true });
+  if (!form) throw new ApiError(404, "Statutory form not found");
+
+  if (form.status === "COMPLETE") {
+    throw new ApiError(409, "Form is complete — cannot attach new evidence to a signed record");
+  }
+
+  const uploaded = await processFiles(files);
+
+  const evidenceDocs = files.map((file, idx) => {
+    const u = uploaded[idx];
+    if (!u) throw new ApiError(500, "Upload result missing for one of the files");
+
+    return {
+      organizationId,
+      projectId,
+      proof: {
+        type: u.type,
+        key: u.key,
+        url: u.url,
+        originalName: u.originalName,
+        uploadedAt: new Date(),
+      },
+      sha256: crypto.createHash("sha256").update(file.buffer).digest("hex"),
+      uploadedBy: actor.actorId,
+      uploadedByRole: actor.actorRole,
+      context: { kind: "form", refId: form._id },
+    };
+  });
+
+  const createdEvidence = await EvidenceModel.insertMany(evidenceDocs);
+  form.evidenceIds.push(...createdEvidence.map((e) => e._id));
+  await form.save();
+
+  return { form };
 };

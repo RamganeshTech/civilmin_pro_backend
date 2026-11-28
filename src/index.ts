@@ -29,6 +29,8 @@ import rateMasterItemRoutes from './routes/rate_master_routes/rate_Master_Item_r
 import formulaCategoryRoutes from './routes/formula_routes/formulaCategory.routes.js';
 import formulaItemRoutes from './routes/formula_routes/formulaItem.routes.js';
 import costCalculatorRoutes from './routes/costCalculator_routes/costCalculator.routes.js';
+import ConstructionRoutes from './controllers/construction/construction.service.js';
+import projectAuditRoutes from './routes/projectAudit_routes/projectAudit.routes.js';
 
 // Load environment variables
 dotenv.config({ path: '.env' });
@@ -95,6 +97,7 @@ app.use("/api/control", controlRoutes);
 app.use("/api/legalsource", legalSourceRoutes);
 app.use("/api/statutoryform", statutoryFormRoutes);
 app.use("/api/defectRoutes", defectRoutes);
+app.use("/api/project-audit", projectAuditRoutes);
 
 app.use("/api/rate-master-category", rateMasterCategoryRoutes);
 app.use("/api/rate-master-item", rateMasterItemRoutes);
@@ -102,6 +105,7 @@ app.use("/api/formula-category", formulaCategoryRoutes);
 app.use("/api/formula-item", formulaItemRoutes);
 
 app.use("/api/cost-calculator", costCalculatorRoutes);
+app.use("/api/construction", ConstructionRoutes);
 
 // Health Check (Optional but recommended for EC2 monitoring)
 app.get('/api/health', (req: Request, res: Response) => {

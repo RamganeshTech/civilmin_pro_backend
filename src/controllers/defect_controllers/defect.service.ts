@@ -11,18 +11,6 @@ import {
  type DefectStatus,
  DefectModel, } from "../../models/defect_model/defect.model.js";
 import { uploadFileToS3 } from "../../utils/s3Upload.js";
-// import { ProjectModel } from "../project_controllers/project.model.js";
-// import { uploadFileToS3 } from "../../services/upload.service.js";
-// import {
-//   DefectModel,
-//   IDefect,
-//   IDefectActor,
-//   IDefectHistoryEntry,
-//   IDefectProof,
-//   DefectPhotoStage,
-//   DefectSeverity,
-//   DefectStatus,
-// } from "./defect.model.js";
 
 interface ICreateDefectInput {
   stage?: string;

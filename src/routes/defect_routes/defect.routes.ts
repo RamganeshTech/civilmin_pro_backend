@@ -6,8 +6,8 @@ import { upload } from "../../utils/s3Upload.js";
 const defectRoutes = Router();
 
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
-const writeRoles = multiAuthRole("owner", "admin", "cto");
-const deleteRoles = multiAuthRole("owner", "admin");
+const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
+const deleteRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 defectRoutes.post(
   "/v1/:organizationId/:projectId",

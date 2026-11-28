@@ -92,6 +92,38 @@ export const getStatutoryFormById = async (
   }
 };
 
+
+
+export const getStatutoryFormByIdV2 = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { organizationId, projectId, formId } = req.params;
+
+    if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+    if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+    if (!formId) {
+      res.status(400).json({ ok: false, message: "formId is required" });
+      return;
+    }
+
+    const result = await statutoryFormService.getStatutoryFormByIdV2(organizationId, projectId, formId);
+
+    res.status(200).json({ ok: true, data: result, message: "Statutory form fetched successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 export const updateStatutoryFormDraft = async (
   req: RoleBasedRequest,
   res: Response,
@@ -181,3 +213,56 @@ export const signStatutoryForm = async (
     next(error);
   }
 };
+
+
+export const uploadStatutoryProofs = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+
+    const { userId, role, userName } = req.user!;
+    const { organizationId, projectId, formId } = req.params;
+    const files = req.files as Express.Multer.File[] | undefined;
+
+    if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+    if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+    if (!formId) {
+      res.status(400).json({ ok: false, message: "formId is required" });
+      return;
+    }
+    if (!files || files.length === 0) {
+      res.status(400).json({ ok: false, message: "At least one file is required" });
+      return;
+    }
+
+    const result = await statutoryFormService.uploadStatutoryProofs(
+      organizationId,
+      projectId,
+      formId,
+      files,
+      { actorId: userId, actorName: userName, actorRole: role }
+    );
+
+    await recordProjectAudit(
+      organizationId,
+      projectId,
+      { actorId: userId, actorName: userName, actorRole: role },
+      "STATUTORY_FORM_EVIDENCE_ATTACHED",
+      `${files.length} proof(s) attached to ${formId} by ${userName}`,
+      { formId }
+    );
+
+    res.status(200).json({ ok: true, data: result, message: "Proofs uploaded successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+

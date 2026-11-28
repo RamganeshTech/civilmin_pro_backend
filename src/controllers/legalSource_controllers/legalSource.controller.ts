@@ -56,7 +56,7 @@ export const getLegalSources = async (
 
     const result = await legalSourceService.getLegalSources(organizationId, projectId);
 
-    res.status(200).json({ ok: true, data: result, message: "Legal sources fetched successfully" });
+    res.status(200).json({ ok: true, data: result.sources || [], message: "Legal sources fetched successfully" });
   } catch (error) {
     next(error);
   }

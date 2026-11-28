@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { multiAuthRole } from "../../middleware/auth.middleware.js";
 import * as statutoryFormController from "../../controllers/statutoryForm_controllers/statutoryForm.controller.js";
+import { upload } from "../../utils/s3Upload.js";
 
 const statutoryFormRoutes = Router();
 
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
-const writeRoles = multiAuthRole("owner", "admin", "cto");
+const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 statutoryFormRoutes.post(
   "/v1/:organizationId/:projectId/init",
@@ -21,6 +22,15 @@ statutoryFormRoutes.get(
   statutoryFormController.getStatutoryFormById
 );
 
+
+statutoryFormRoutes.get(
+  "/v2/:organizationId/:projectId/:formId",
+  readRoles,
+  statutoryFormController.getStatutoryFormByIdV2
+);
+
+
+
 statutoryFormRoutes.patch(
   "/v1/:organizationId/:projectId/:formId",
   writeRoles,
@@ -33,4 +43,12 @@ statutoryFormRoutes.patch(
   statutoryFormController.signStatutoryForm
 );
 
-export default statutoryFormRoutes;
+statutoryFormRoutes.put(
+    "/v1/:organizationId/:projectId/:formId/proofs",
+    writeRoles,
+    upload.array("files", 20),
+
+    statutoryFormController.uploadStatutoryProofs
+  );
+
+  export default statutoryFormRoutes;

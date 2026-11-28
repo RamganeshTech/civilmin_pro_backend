@@ -15,7 +15,10 @@ export interface IStatutoryForm {
   organizationId: Types.ObjectId;
   projectId: Types.ObjectId;
   formId: string;              // fixed config id, e.g. "FORM-01", "FORM-09-PLINTH"
-  gateId: string;              // which lifecycle gate this form belongs to
+  gateId: string;              // which lifecycle gate this form belongs to 	STR-04	, COM-07
+
+  gateRefId: Types.ObjectId;              // which lifecycle gate this form belongs to (mongoose it)
+  source: string;              // legal citation snapshot from config at creation time
   applicability: FormApplicability;
   naReason: string | null;
   status: FormStatus;
@@ -41,10 +44,12 @@ const statutoryFormSchema = new Schema<IStatutoryForm>(
     organizationId: { type: Schema.Types.ObjectId, ref: "OrganizationModel", required: true },
     projectId: { type: Schema.Types.ObjectId, ref: "ProjectModel", required: true },
     formId: { type: String, required: true, trim: true },
-    gateId: { type: String, required: true },
+    gateId: { type: String, default: null, },
+    gateRefId: { type: Schema.Types.ObjectId, ref: "LifeCycleModel", default: null },
     applicability: { type: String, enum: ["REQUIRED", "NA", "PENDING"], default: "PENDING" },
     naReason: { type: String, default: null },
     status: { type: String, enum: ["DRAFT", "COMPLETE", "NA"], default: "DRAFT" },
+    source: { type: String, default: null, trim: true },
     evidenceIds: [{ type: Schema.Types.ObjectId, ref: "EvidenceModel" }],
     signOff: { type: signOffSchema, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: "UserModel", required: true },

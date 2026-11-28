@@ -107,33 +107,33 @@ export const updateOrganization = async (
 };
 
 
-export const updateOrganizationImage = async (
-  organizationId: string,
-  file: Express.Multer.File
-): Promise<{ org: IOrganization }> => {
-  if (!file.mimetype.startsWith("image/")) {
-    throw new ApiError(400, "Only image files are allowed for profile image");
-  }
+  export const updateOrganizationImage = async (
+    organizationId: string,
+    file: Express.Multer.File
+  ): Promise<{ org: IOrganization }> => {
+    if (!file.mimetype.startsWith("image/")) {
+      throw new ApiError(400, "Only image files are allowed for profile image");
+    }
 
-  const org = await OrganizationModel.findById(organizationId);
-  if (!org) {
-    throw new ApiError(404, "org not found");
-  }
+    const org = await OrganizationModel.findById(organizationId);
+    if (!org) {
+      throw new ApiError(404, "org not found");
+    }
 
-  const uploadedData = await uploadFileToS3(file);
+    const uploadedData = await uploadFileToS3(file);
 
-  org.logo = {
-    type: "image",
-    key: uploadedData.key,
-    url: uploadedData.url,
-    originalName: uploadedData.originalName,
-    uploadedAt: uploadedData.uploadedAt,
+    org.logo = {
+      type: "image",
+      key: uploadedData.key,
+      url: uploadedData.url,
+      originalName: uploadedData.originalName,
+      uploadedAt: uploadedData.uploadedAt,
+    };
+
+    await org.save();
+
+    return { org };
   };
-
-  await org.save();
-
-  return { org };
-};
 
 
 // ── DELETE (soft delete) ──────────────────────────────────────────
