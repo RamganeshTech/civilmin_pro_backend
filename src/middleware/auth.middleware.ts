@@ -40,8 +40,8 @@ export const multiAuthRole = (...roles: IRole[]) => {
         process.env.JWT_SECRET!
       ) as JwtPayload;
 
-      
 
+      console.log("calling from the multi auth middlware", decoded)
       req.user = {
         userId: decoded.userId,
         organizationId: decoded.organizationId,
@@ -56,6 +56,7 @@ export const multiAuthRole = (...roles: IRole[]) => {
 
       next();
     } catch (error) {
+      console.log("error from the multiauth middleware", error)
       next(error);
     }
   };
