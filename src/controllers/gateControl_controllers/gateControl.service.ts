@@ -2,8 +2,6 @@ import crypto from "crypto";
 import { EvidenceModel, type IEvidence, type  EvidenceContextKind } from "../../models/evidence_model/evidence.model.js";
 import { LifeCycleModel } from "../../models/lifecycle_model/lifeCycle.model.js";
 import { InspectionLotModel } from "../../models/inspection_model/inspectionLot.model.js";
-import { ControlModel } from "../../models/control_model/control.model.js";
-import { StatutoryFormModel } from "../../models/statutoryForm_model/statutoryForm.model.js";
 // import { GateControlModel, IGateControl, GateControlType, GateControlSeverity } from "../models/GateControl.model";
 // Assumed to exist, mirroring the "Inspection Lots" concept in the HTML prototype.
 // Drop this import + the two blocks that use it if you haven't built lots yet.

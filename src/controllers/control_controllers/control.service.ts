@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import { ApiError } from "../../utils/apiError.js";
 import { pickFields } from "../../utils/utils.js";
 import { ControlModel, type IControl, type ControlType } from "../../models/control_model/control.model.js";
+import { LifeCycleModel } from "../../models/lifecycle_model/lifeCycle.model.js";
 
 interface ICreateControlInput {
   type: ControlType;
@@ -31,8 +32,8 @@ const assertProjectBelongsToOrg = async (organizationId: string, projectId: stri
   if (!isValidObjectId(organizationId)) throw new ApiError(400, "Invalid organizationId");
   if (!isValidObjectId(projectId)) throw new ApiError(400, "Invalid projectId");
 
-//   const project = await ProjectModel.findOne({ _id: projectId, organizationId, isActive: true });
-//   if (!project) throw new ApiError(404, "Project not found for this organization");
+  //   const project = await ProjectModel.findOne({ _id: projectId, organizationId, isActive: true });
+  //   if (!project) throw new ApiError(404, "Project not found for this organization");
 };
 
 export const createControl = async (
@@ -64,6 +65,13 @@ export const createControl = async (
     createdBy,
   });
 
+  if (safePayload.type === "CHANGE") {
+    await LifeCycleModel.updateOne(
+      { organizationId, projectId, gateId: safePayload.affectedFromGateId, status: "LOCKED", isActive: true },
+      { $set: { reviewReason: `${control._id}: ${safePayload.description.trim()}` } }
+    );
+  }
+
   return { control };
 };
 
@@ -85,24 +93,54 @@ export const getControls = async (
   return { controls };
 };
 
-export const getControlById = async (
+
+export const getControlsV2 = async (
   organizationId: string,
   projectId: string,
-  controlId: string
-): Promise<{ control: IControl }> => {
+  query: { status?: string; type?: string; gateId?: string; search?: string; page?: number; limit?: number }
+): Promise<{ controls: IControl[]; total: number; page: number; limit: number }> => {
   await assertProjectBelongsToOrg(organizationId, projectId);
 
-  if (!isValidObjectId(controlId)) throw new ApiError(400, "Invalid controlId");
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
 
-  const control = await ControlModel.findOne({ _id: controlId, organizationId, projectId, isActive: true })
-    .populate("createdBy", "_id userName")
-    .populate("evidenceIds", "_id proof")
-    .populate("closure.actorId", "_id userName");
+  const filter: Record<string, unknown> = { organizationId, projectId, isActive: true };
+  if (query.status) filter.status = query.status;
+  if (query.type) filter.type = query.type;
+  if (query.gateId) filter.affectedFromGateId = query.gateId;
+  if (query.search) filter.description = { $regex: query.search, $options: "i" };
 
-  if (!control) throw new ApiError(404, "Control not found");
+  const [controls, total] = await Promise.all([
+    ControlModel.find(filter)
+      .populate("createdBy", "_id userName")
+      .populate("closure.actorId", "_id userName")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    ControlModel.countDocuments(filter),
+  ]);
 
-  return { control };
+  return { controls, total, page, limit };
 };
+
+  export const getControlById = async (
+    organizationId: string,
+    projectId: string,
+    controlId: string
+  ): Promise<{ control: IControl }> => {
+    await assertProjectBelongsToOrg(organizationId, projectId);
+
+    if (!isValidObjectId(controlId)) throw new ApiError(400, "Invalid controlId");
+
+    const control = await ControlModel.findOne({ _id: controlId, organizationId, projectId, isActive: true })
+      .populate("createdBy", "_id userName")
+      .populate("evidenceIds", "_id proof context")
+      .populate("closure.actorId", "_id userName");
+
+    if (!control) throw new ApiError(404, "Control not found");
+
+    return { control };
+  };
 
 export const closeControl = async (
   organizationId: string,

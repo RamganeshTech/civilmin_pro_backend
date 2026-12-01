@@ -8,13 +8,20 @@ const evidenceRoutes = Router();
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
 const writeRoles = multiAuthRole("owner", "admin", "cto");
 
-evidenceRoutes.post(
-  "/v1/:organizationId/:projectId",
-  writeRoles,
-  upload.single("file"),
-  evidenceController.createEvidence
-);
+  evidenceRoutes.post(
+    "/v1/:organizationId/:projectId",
+    writeRoles,
+    upload.single("file"),
+    evidenceController.createEvidence
+  );
 
+
+evidenceRoutes.post(
+  "/v1/:organizationId/:projectId/bulk",
+  writeRoles,
+  upload.array("files", 20),
+  evidenceController.createMultipleEvidence
+);
 
 evidenceRoutes.delete(
   "/v1/:organizationId/:projectId/:evidenceId",

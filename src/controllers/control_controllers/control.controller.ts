@@ -64,6 +64,35 @@ export const getControls = async (
   }
 };
 
+
+
+export const getControlsV2 = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { organizationId, projectId } = req.params;
+    const filters = req.query as any;
+
+    if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+    if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+
+    const result = await controlService.getControlsV2(organizationId, projectId, filters);
+
+    res.status(200).json({ ok: true, data: result, message: "Controls fetched successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 export const getControlById = async (
   req: RoleBasedRequest,
   res: Response,

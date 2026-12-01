@@ -6,7 +6,7 @@ import { upload } from "../../utils/s3Upload.js";
 const lifeCycleRoutes = Router();
 
 const readRoles = multiAuthRole("owner", "admin", "cto", "staff");
-const writeRoles = multiAuthRole("owner", "admin", "cto");
+const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 lifeCycleRoutes.post(
   "/v1/:organizationId/:projectId/init",

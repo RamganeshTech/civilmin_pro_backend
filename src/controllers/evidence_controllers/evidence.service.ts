@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { isValidObjectId } from "mongoose";
 import { ApiError } from "../../utils/apiError.js";
-import { EvidenceModel, type IEvidence, type  EvidenceContextKind } from "../../models/evidence_model/evidence.model.js";
+import { EvidenceModel, type IEvidence, type EvidenceContextKind } from "../../models/evidence_model/evidence.model.js";
 import { LifeCycleModel } from "../../models/lifecycle_model/lifeCycle.model.js";
 import { InspectionLotModel } from "../../models/inspection_model/inspectionLot.model.js";
 import { ControlModel } from "../../models/control_model/control.model.js";
@@ -12,8 +12,8 @@ const assertProjectBelongsToOrg = async (organizationId: string, projectId: stri
   if (!isValidObjectId(organizationId)) throw new ApiError(400, "Invalid organizationId");
   if (!isValidObjectId(projectId)) throw new ApiError(400, "Invalid projectId");
 
-//   const project = await ProjectModel.findOne({ _id: projectId, organizationId, isActive: true });
-//   if (!project) throw new ApiError(404, "Project not found for this organization");
+  //   const project = await ProjectModel.findOne({ _id: projectId, organizationId, isActive: true });
+  //   if (!project) throw new ApiError(404, "Project not found for this organization");
 };
 
 // Pushes the new evidence's _id into the target entity's evidenceIds array,
@@ -112,18 +112,120 @@ export const createEvidence = async (
 
 
 
+const attachMultipleEvidenceToTarget = async (
+  kind: EvidenceContextKind,
+  refId: string,
+  projectId: string,
+  evidenceIds: string[]
+): Promise<void> => {
+  switch (kind) {
+    case "gate": {
+      const gate = await LifeCycleModel.findOneAndUpdate(
+        { projectId, gateId: refId, isActive: true },
+        { $push: { evidenceIds: { $each: evidenceIds } } }
+      );
+      if (!gate) throw new ApiError(404, "Lifecycle gate not found for this refId");
+      break;
+    }
+    case "lot": {
+      if (!isValidObjectId(refId)) throw new ApiError(400, "Invalid refId for lot");
+      const lot = await InspectionLotModel.findOneAndUpdate(
+        { _id: refId, projectId, isActive: true },
+        { $push: { evidenceIds: { $each: evidenceIds } } }
+      );
+      if (!lot) throw new ApiError(404, "Inspection lot not found for this refId");
+      break;
+    }
+    case "control": {
+      if (!isValidObjectId(refId)) throw new ApiError(400, "Invalid refId for control");
+      const control = await ControlModel.findOneAndUpdate(
+        { _id: refId, projectId, isActive: true },
+        { $push: { evidenceIds: { $each: evidenceIds } } }
+      );
+      if (!control) throw new ApiError(404, "Control not found for this refId");
+      break;
+    }
+    case "form": {
+      if (!isValidObjectId(refId)) throw new ApiError(400, "Invalid refId for form");
+      const form = await StatutoryFormModel.findOneAndUpdate(
+        { _id: refId, projectId, isActive: true },
+        { $push: { evidenceIds: { $each: evidenceIds } } }
+      );
+      if (!form) throw new ApiError(404, "Statutory form not found for this refId");
+      break;
+    }
+    case "general":
+      // No target to attach to — evidence stands on its own.
+      break;
+    default:
+      throw new ApiError(400, "Invalid context kind");
+  }
+};
+
+export const createMultipleEvidence = async (
+  organizationId: string,
+  projectId: string,
+  uploadedBy: string,
+  uploadedByRole: string,
+  files: Express.Multer.File[],
+  contextKind: EvidenceContextKind,
+  contextRefId: string | null
+): Promise<{ evidences: IEvidence[] }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
+
+  if (!contextKind) throw new ApiError(400, "context kind is required");
+  if (contextKind !== "general" && !contextRefId) {
+    throw new ApiError(400, "context refId is required for this context kind");
+  }
+  if (files.length > 20) throw new ApiError(400, "maximum 20 files allowed per upload");
+
+  const evidences: IEvidence[] = [];
+
+  for (const file of files) {
+    const uploadedData = await uploadFileToS3(file);
+    const sha256 = createHash("sha256").update(file.buffer).digest("hex");
+
+    const evidence = await EvidenceModel.create({
+      organizationId,
+      projectId,
+      proof: {
+        type: uploadedData.type,
+        key: uploadedData.key,
+        url: uploadedData.url,
+        originalName: uploadedData.originalName,
+        uploadedAt: uploadedData.uploadedAt,
+      },
+      sha256,
+      uploadedBy,
+      uploadedByRole,
+      context: { kind: contextKind, refId: contextRefId },
+    });
+
+    evidences.push(evidence);
+  }
+
+  if (contextRefId) {
+    const evidenceIds = evidences.map((e) => (e as any)._id.toString());
+    await attachMultipleEvidenceToTarget(contextKind, contextRefId, projectId, evidenceIds);
+  }
+
+  return { evidences };
+};
+
+
+
 const detachEvidenceFromTarget = async (
   kind: string,
-  refId: unknown ,
+  refId: unknown,
   projectId: string,
   evidenceId: string
 ): Promise<void> => {
   switch (kind) {
     case "gate":
       // await LifeCycleModel.updateOne(
-      
+
       const life = await LifeCycleModel.updateOne(
-        { projectId, _id: refId  },
+        { projectId, _id: refId },
         { $pull: { evidenceIds: evidenceId } }
       );
       break;
@@ -183,7 +285,7 @@ export const getEvidenceList = async (
     .populate("uploadedBy", "_id userName")
     .sort({ createdAt: -1 });
 
-  return  evidenceList ;
+  return evidenceList;
 };
 
 export const getEvidenceById = async (

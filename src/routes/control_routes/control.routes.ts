@@ -10,6 +10,7 @@ const writeRoles = multiAuthRole("owner", "admin", "cto");
 controlRoutes.post("/v1/:organizationId/:projectId", writeRoles, controlController.createControl);
 
 controlRoutes.get("/v1/:organizationId/:projectId", readRoles, controlController.getControls);
+controlRoutes.get("/v2/:organizationId/:projectId", readRoles, controlController.getControlsV2);
 
 controlRoutes.get(
   "/v1/:organizationId/:projectId/:controlId",

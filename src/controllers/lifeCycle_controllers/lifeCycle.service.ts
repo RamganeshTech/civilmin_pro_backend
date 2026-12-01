@@ -297,6 +297,11 @@ export const lockLifeCycleGate = async (
   //   - block lock if this gate's related Inspection Lots aren't RELEASED
   //   - block lock if this gate's related Statutory Forms aren't COMPLETE
 
+  const { hasOpenBlockingControlForGate } = await import("../../controllers/control_controllers/control.service.js"); 
+  if (await hasOpenBlockingControlForGate(projectId, gateId)) {
+    throw new ApiError(409, "Blocked by an open control against this gate");
+  }
+
   gate.status = "LOCKED";
   gate.reviewReason = null; // clear stale "prior approval invalidated" state on successful (re-)lock
   gate.signOff = {
