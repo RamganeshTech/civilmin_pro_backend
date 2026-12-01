@@ -36,14 +36,27 @@ export const spectralAcceleration = (period: number, soil: "hard" | "medium" | "
   return numerator / period;
 };
 
+// export const chooseConcreteGrade = (input: ConstructionInput): ConcreteGrade => {
+//   const minimum = MINIMUM_GRADE_BY_EXPOSURE[input.structure.exposure];
+//   if (input.structure.concreteGrade) return input.structure.concreteGrade;
+//   // Four storeys and above: M25 at least, the usual practice for a multi-storey frame [Likely].
+//   const storeys = input.building.upperFloors + 1;
+//   const floor: ConcreteGrade = storeys >= 4 ? "M25" : minimum;
+//   return CONCRETE_GRADES[Math.max(CONCRETE_GRADES.indexOf(minimum), CONCRETE_GRADES.indexOf(floor))];
+// };
+
+
 export const chooseConcreteGrade = (input: ConstructionInput): ConcreteGrade => {
   const minimum = MINIMUM_GRADE_BY_EXPOSURE[input.structure.exposure];
   if (input.structure.concreteGrade) return input.structure.concreteGrade;
   // Four storeys and above: M25 at least, the usual practice for a multi-storey frame [Likely].
   const storeys = input.building.upperFloors + 1;
   const floor: ConcreteGrade = storeys >= 4 ? "M25" : minimum;
-  return CONCRETE_GRADES[Math.max(CONCRETE_GRADES.indexOf(minimum), CONCRETE_GRADES.indexOf(floor))];
+  const grade = CONCRETE_GRADES[Math.max(CONCRETE_GRADES.indexOf(minimum), CONCRETE_GRADES.indexOf(floor))];
+  if (!grade) throw new Error(`No concrete grade resolved for exposure "${input.structure.exposure}"`);
+  return grade;
 };
+
 
 export interface StructureInputs {
   input: ConstructionInput;
@@ -120,9 +133,15 @@ export const preDesignStructure = ({ input, footprint, floors, buildingHeightMet
   const columnDepth = useSquare ? squareSide : depthRequired;
   const grossAreaProvided = columnWidth * columnDepth;
   const steelRequired = (percentageSteel / 100) * grossAreaProvided;
+  // const bars = BAR_OPTIONS.find((option) => option.count * barArea(option.diameter) >= steelRequired) ?? BAR_OPTIONS[BAR_OPTIONS.length - 1];
+  // const barsProvided = bars.count * barArea(bars.diameter);
+  // const barsText = `${bars.count}-${bars.diameter} mm (${round((barsProvided / grossAreaProvided) * 100, 2)}%)`;
+
   const bars = BAR_OPTIONS.find((option) => option.count * barArea(option.diameter) >= steelRequired) ?? BAR_OPTIONS[BAR_OPTIONS.length - 1];
-  const barsProvided = bars.count * barArea(bars.diameter);
-  const barsText = `${bars.count}-${bars.diameter} mm (${round((barsProvided / grossAreaProvided) * 100, 2)}%)`;
+if (!bars) throw new Error("BAR_OPTIONS is empty — no bar size available to select");
+const barsProvided = bars.count * barArea(bars.diameter);
+const barsText = `${bars.count}-${bars.diameter} mm (${round((barsProvided / grossAreaProvided) * 100, 2)}%)`;
+
   const columnCalculation = `Tributary ${round(tributary, 1)} m²; ${storeys} levels; characteristic load ${round(characteristicLoad, 0)} kN; Pu = 1.5 × ${round(characteristicLoad + columnSelfWeight, 0)} = ${round(factoredLoad, 0)} kN. IS 456 cl. 39.3: Pu = 0.4·fck·Ac + 0.67·fy·Asc with ${percentageSteel}% steel → Ag ≥ ${round(grossAreaRequired, 0)} mm² → ${columnWidth} × ${columnDepth} mm. Effective length ratio ${round((0.8 * (building.floorHeightMetres - beamDepth / 1000) * 1000) / columnWidth, 1)} (short column if ≤ 12).`;
 
   /* isolated footing */

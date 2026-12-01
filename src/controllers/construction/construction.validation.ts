@@ -73,10 +73,21 @@ const parseFacade = (raw: unknown, errors: string[]): FacadePlacementInput[] => 
       errors.push(`${where}: choose one of ${FACADE_COMPONENT_IDS.join(", ")}`);
       return;
     }
+    // const spec = FACADE_COMPONENT_BY_ID[item.componentId];
+    // const label = `${where} (${spec.label})`;
+    // const side = readChoice(item, "side", `${label} side`, FACADE_SIDES, errors, spec.sides[0]);
+    // if (!spec.sides.includes(side)) errors.push(`${label} can only go on the ${spec.sides.join(" or ")} facade`);
+
     const spec = FACADE_COMPONENT_BY_ID[item.componentId];
     const label = `${where} (${spec.label})`;
-    const side = readChoice(item, "side", `${label} side`, FACADE_SIDES, errors, spec.sides[0]);
+    const defaultSide = spec.sides[0];
+    if (!defaultSide) {
+      errors.push(`${label}: no valid facade side is configured for this component`);
+      return;
+    }
+    const side = readChoice(item, "side", `${label} side`, FACADE_SIDES, errors, defaultSide);
     if (!spec.sides.includes(side)) errors.push(`${label} can only go on the ${spec.sides.join(" or ")} facade`);
+
     const finishRaw = item.finish;
     const known = spec.finishes.some((option) => option.key === finishRaw);
     if (finishRaw !== undefined && finishRaw !== null && finishRaw !== "" && !known) errors.push(`${label} finish must be one of: ${spec.finishes.map((option) => option.key).join(", ")}`);
@@ -86,7 +97,8 @@ const parseFacade = (raw: unknown, errors: string[]): FacadePlacementInput[] => 
       centreMetres: readRanged(item, "centreMetres", `${label} position (m)`, -50, 300, errors, 0),
       widthMetres: readRanged(item, "widthMetres", `${label} width (m)`, spec.minimumWidthMetres, spec.maximumWidthMetres, errors, spec.defaultWidthMetres),
       heightMetres: readRanged(item, "heightMetres", `${label} height (m)`, spec.minimumHeightMetres, spec.maximumHeightMetres, errors, spec.defaultHeightMetres),
-      finish: known ? String(finishRaw) : spec.finishes[0].key,
+      // finish: known ? String(finishRaw) : spec.finishes[0].key,
+      finish: known ? String(finishRaw) : (spec.finishes[0]?.key ?? ""),
     });
   });
   return result;

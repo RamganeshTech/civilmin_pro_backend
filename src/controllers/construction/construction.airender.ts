@@ -67,10 +67,20 @@ export const parseImageDataUrl = (value: unknown, maximumBytes: number): ImagePa
   if (typeof value !== "string") return { ok: false, reason: "The picture is missing." };
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
   if (!match) return { ok: false, reason: "The picture must be a PNG, JPEG or WebP image." };
-  const bytes = Math.floor((match[2].length * 3) / 4) - (match[2].endsWith("==") ? 2 : match[2].endsWith("=") ? 1 : 0);
+  // const bytes = Math.floor((match[2].length * 3) / 4) - (match[2].endsWith("==") ? 2 : match[2].endsWith("=") ? 1 : 0);
+  // if (bytes <= 0) return { ok: false, reason: "The picture is empty." };
+  // if (bytes > maximumBytes) return { ok: false, reason: `The picture is larger than ${Math.round(maximumBytes / 1024 / 1024)} MB.` };
+  // return { ok: true, mimeType: match[1], base64: match[2], bytes };
+
+  const mimeType = match[1];
+  const base64 = match[2];
+  if (!mimeType || !base64) return { ok: false, reason: "The picture must be a PNG, JPEG or WebP image." };
+
+  const bytes = Math.floor((base64.length * 3) / 4) - (base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0);
   if (bytes <= 0) return { ok: false, reason: "The picture is empty." };
   if (bytes > maximumBytes) return { ok: false, reason: `The picture is larger than ${Math.round(maximumBytes / 1024 / 1024)} MB.` };
-  return { ok: true, mimeType: match[1], base64: match[2], bytes };
+  return { ok: true, mimeType, base64, bytes };
+
 };
 
 /* ------------------------------------------------------------------ budget */

@@ -12,9 +12,15 @@ const FOUNDATION_DEPTH_METRES = 1.5;
 const GUID_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
 
 /** A 22-character IFC GlobalId made from a label, so the same design always gets the same ids. */
+// export const ifcGuid = (label: string): string => {
+//   const parts = [cyrb53(label, 1), cyrb53(label, 2)];
+//   let value = (BigInt(parts[0]) << 64n) | (BigInt(parts[1]) << 11n) | BigInt(cyrb53(label, 3) & 0x7ff);
+
 export const ifcGuid = (label: string): string => {
-  const parts = [cyrb53(label, 1), cyrb53(label, 2)];
-  let value = (BigInt(parts[0]) << 64n) | (BigInt(parts[1]) << 11n) | BigInt(cyrb53(label, 3) & 0x7ff);
+  const part0 = cyrb53(label, 1);
+  const part1 = cyrb53(label, 2);
+  let value = (BigInt(part0) << 64n) | (BigInt(part1) << 11n) | BigInt(cyrb53(label, 3) & 0x7ff);
+
   value &= (1n << 128n) - 1n;
   let guid = "";
   for (let index = 0; index < 22; index += 1) {
@@ -109,10 +115,16 @@ export const buildIfc = (input: ConstructionInput, analysis: DesignAnalysis, des
   };
 
   const entityNames: Record<Box["kind"], string> = { column: "IFCCOLUMN", beam: "IFCBEAM", slab: "IFCSLAB", wall: "IFCWALL", footing: "IFCFOOTING", proxy: "IFCBUILDINGELEMENTPROXY" };
+  // const addBox = (storeyIndex: number, box: Box): number => {
+  //   const storey = storeys[storeyIndex];
+  //   // Axis-aligned boxes are placed by their centre; a beam is rotated so its length (local Z) runs along X or Y.
+  //   let elementPlacement: number;
   const addBox = (storeyIndex: number, box: Box): number => {
     const storey = storeys[storeyIndex];
+    if (!storey) throw new Error(`No storey at index ${storeyIndex} for box "${box.name}"`);
     // Axis-aligned boxes are placed by their centre; a beam is rotated so its length (local Z) runs along X or Y.
     let elementPlacement: number;
+
     let shapeBox = box;
     if (box.kind === "beam") {
       const length = box.alongAxis === "x" ? box.sizeXMetres : box.sizeYMetres;
@@ -170,12 +182,28 @@ export const buildIfc = (input: ConstructionInput, analysis: DesignAnalysis, des
     const roofLevel = level === storeyCount;
     const target = level + 1;
     const zTop = 0; // relative to the target storey, whose elevation is the slab top
+    // ys.forEach((y, row) => {
+    //   for (let bay = 0; bay < columnsAlongWidth - 1; bay += 1) addBox(target, { name: `BX${row + 1}-${bay + 1}-L${level}`, kind: "beam", xMetres: xs[bay] + structure.grid.spacingWidthMetres / 2, yMetres: y, zMetres: zTop - beamDepth, sizeXMetres: structure.grid.spacingWidthMetres, sizeYMetres: beamWidth, sizeZMetres: beamDepth, alongAxis: "x", predefined: "BEAM" });
+    // });
+    // xs.forEach((x, column) => {
+    //   for (let bay = 0; bay < columnsAlongDepth - 1; bay += 1) addBox(target, { name: `BY${column + 1}-${bay + 1}-L${level}`, kind: "beam", xMetres: x, yMetres: ys[bay] + structure.grid.spacingDepthMetres / 2, zMetres: zTop - beamDepth, sizeXMetres: beamWidth, sizeYMetres: structure.grid.spacingDepthMetres, sizeZMetres: beamDepth, alongAxis: "y", predefined: "BEAM" });
+    // });
+
     ys.forEach((y, row) => {
-      for (let bay = 0; bay < columnsAlongWidth - 1; bay += 1) addBox(target, { name: `BX${row + 1}-${bay + 1}-L${level}`, kind: "beam", xMetres: xs[bay] + structure.grid.spacingWidthMetres / 2, yMetres: y, zMetres: zTop - beamDepth, sizeXMetres: structure.grid.spacingWidthMetres, sizeYMetres: beamWidth, sizeZMetres: beamDepth, alongAxis: "x", predefined: "BEAM" });
+      for (let bay = 0; bay < columnsAlongWidth - 1; bay += 1) {
+        const xStart = xs[bay];
+        if (xStart === undefined) continue;
+        addBox(target, { name: `BX${row + 1}-${bay + 1}-L${level}`, kind: "beam", xMetres: xStart + structure.grid.spacingWidthMetres / 2, yMetres: y, zMetres: zTop - beamDepth, sizeXMetres: structure.grid.spacingWidthMetres, sizeYMetres: beamWidth, sizeZMetres: beamDepth, alongAxis: "x", predefined: "BEAM" });
+      }
     });
     xs.forEach((x, column) => {
-      for (let bay = 0; bay < columnsAlongDepth - 1; bay += 1) addBox(target, { name: `BY${column + 1}-${bay + 1}-L${level}`, kind: "beam", xMetres: x, yMetres: ys[bay] + structure.grid.spacingDepthMetres / 2, zMetres: zTop - beamDepth, sizeXMetres: beamWidth, sizeYMetres: structure.grid.spacingDepthMetres, sizeZMetres: beamDepth, alongAxis: "y", predefined: "BEAM" });
+      for (let bay = 0; bay < columnsAlongDepth - 1; bay += 1) {
+        const yStart = ys[bay];
+        if (yStart === undefined) continue;
+        addBox(target, { name: `BY${column + 1}-${bay + 1}-L${level}`, kind: "beam", xMetres: x, yMetres: yStart + structure.grid.spacingDepthMetres / 2, zMetres: zTop - beamDepth, sizeXMetres: beamWidth, sizeYMetres: structure.grid.spacingDepthMetres, sizeZMetres: beamDepth, alongAxis: "y", predefined: "BEAM" });
+      }
     });
+
     addBox(target, { name: roofLevel ? "Terrace slab" : `Slab L${level}`, kind: "slab", xMetres: footprint.xMinMetres + footprint.widthMetres / 2, yMetres: footprint.yMinMetres + footprint.depthMetres / 2, zMetres: zTop - slabDepth, sizeXMetres: footprint.widthMetres, sizeYMetres: footprint.depthMetres, sizeZMetres: slabDepth, predefined: roofLevel ? "ROOF" : "FLOOR" });
   }
 
@@ -194,8 +222,16 @@ export const buildIfc = (input: ConstructionInput, analysis: DesignAnalysis, des
         { name: `Wall left ${floor.name}`, kind: "wall", xMetres: footprint.xMinMetres, yMetres: cy, zMetres: 0, sizeXMetres: thickness, sizeYMetres: footprint.depthMetres, sizeZMetres: wallHeight, predefined: "STANDARD" },
         { name: `Wall right ${floor.name}`, kind: "wall", xMetres: footprint.xMinMetres + footprint.widthMetres, yMetres: cy, zMetres: 0, sizeXMetres: thickness, sizeYMetres: footprint.depthMetres, sizeZMetres: wallHeight, predefined: "STANDARD" },
       ];
+      // const wallIds = sides.map((side) => addBox(storeyIndex, side));
+      // const wallOf: Record<"front" | "rear" | "left" | "right", number> = { front: wallIds[0], rear: wallIds[1], left: wallIds[2], right: wallIds[3] };
+
       const wallIds = sides.map((side) => addBox(storeyIndex, side));
-      const wallOf: Record<"front" | "rear" | "left" | "right", number> = { front: wallIds[0], rear: wallIds[1], left: wallIds[2], right: wallIds[3] };
+      const [frontWallId, rearWallId, leftWallId, rightWallId] = wallIds;
+      if (frontWallId === undefined || rearWallId === undefined || leftWallId === undefined || rightWallId === undefined) {
+        throw new Error(`Expected 4 walls, got ${wallIds.length}`);
+      }
+      const wallOf: Record<"front" | "rear" | "left" | "right", number> = { front: frontWallId, rear: rearWallId, left: leftWallId, right: rightWallId };
+
       const planePosition = (side: "front" | "rear" | "left" | "right", along: number): { x: number; y: number; sizeAlongX: boolean } => {
         if (side === "front") return { x: along, y: footprint.yMinMetres, sizeAlongX: true };
         if (side === "rear") return { x: along, y: footprint.yMinMetres + footprint.depthMetres, sizeAlongX: true };
@@ -203,9 +239,18 @@ export const buildIfc = (input: ConstructionInput, analysis: DesignAnalysis, des
         return { x: footprint.xMinMetres + footprint.widthMetres, y: along, sizeAlongX: false };
       };
       // Each window and door cuts an opening in its wall (IfcOpeningElement), and the window or door fills it.
+      // const addFilledOpening = (kind: "window" | "door", name: string, side: "front" | "rear" | "left" | "right", along: number, widthMetres: number, sillMetres: number, heightMetres: number): void => {
+
+
+      //   const at = planePosition(side, along);
+      //   const storey = storeys[storeyIndex];
+      //   const make = (depth: number): { placementId: number; shapeId: number } => ({
+      //     placementId: placement(storey.placement, at.x, at.y, sillMetres),
+
       const addFilledOpening = (kind: "window" | "door", name: string, side: "front" | "rear" | "left" | "right", along: number, widthMetres: number, sillMetres: number, heightMetres: number): void => {
         const at = planePosition(side, along);
         const storey = storeys[storeyIndex];
+        if (!storey) throw new Error(`No storey at index ${storeyIndex} for opening "${name}"`);
         const make = (depth: number): { placementId: number; shapeId: number } => ({
           placementId: placement(storey.placement, at.x, at.y, sillMetres),
           shapeId: boxShape({ name, kind: "wall", xMetres: 0, yMetres: 0, zMetres: 0, sizeXMetres: at.sizeAlongX ? widthMetres : depth, sizeYMetres: at.sizeAlongX ? depth : widthMetres, sizeZMetres: heightMetres, predefined: "STANDARD" }),
@@ -224,22 +269,45 @@ export const buildIfc = (input: ConstructionInput, analysis: DesignAnalysis, des
       floor.windows.forEach((window, index) => addFilledOpening("window", `Window ${floor.name} ${index + 1}`, window.side, window.centreMetres, window.widthMetres, window.sillMetres, window.heightMetres));
       floor.doors.filter((door) => door.side !== "inside").forEach((door, index) => addFilledOpening("door", `Door ${floor.name} ${index + 1}`, door.side as "front" | "rear" | "left" | "right", door.centreMetres, door.widthMetres, 0, door.heightMetres));
     }
+    // for (const room of floor.rooms) {
+    //   const rectangle: Rectangle = room.rectangle;
+    //   const spacePlacement = placement(storeys[storeyIndex].placement, rectangle.xMinMetres + rectangle.widthMetres / 2, rectangle.yMinMetres + rectangle.depthMetres / 2, 0);
+    //   const shape = boxShape({ name: room.name, kind: "slab", xMetres: 0, yMetres: 0, zMetres: 0, sizeXMetres: rectangle.widthMetres, sizeYMetres: rectangle.depthMetres, sizeZMetres: floorHeight - beamDepth, predefined: "FLOOR" });
+    //   const space = w.add(`IFCSPACE('${ifcGuid(`${designName}:space:${room.roomId}`)}',$,${ifcText(room.name)},$,$,#${spacePlacement},#${shape},${ifcText(`${room.name} ${room.areaSquareMetres.toFixed(1)} m2`)},.ELEMENT.,.INTERNAL.,$)`);
+    //   storeys[storeyIndex].spaces.push(space);
+    // }
+
+    const roomStorey = storeys[storeyIndex];
+    if (!roomStorey) throw new Error(`No storey at index ${storeyIndex} for rooms`);
     for (const room of floor.rooms) {
       const rectangle: Rectangle = room.rectangle;
-      const spacePlacement = placement(storeys[storeyIndex].placement, rectangle.xMinMetres + rectangle.widthMetres / 2, rectangle.yMinMetres + rectangle.depthMetres / 2, 0);
+      const spacePlacement = placement(roomStorey.placement, rectangle.xMinMetres + rectangle.widthMetres / 2, rectangle.yMinMetres + rectangle.depthMetres / 2, 0);
       const shape = boxShape({ name: room.name, kind: "slab", xMetres: 0, yMetres: 0, zMetres: 0, sizeXMetres: rectangle.widthMetres, sizeYMetres: rectangle.depthMetres, sizeZMetres: floorHeight - beamDepth, predefined: "FLOOR" });
       const space = w.add(`IFCSPACE('${ifcGuid(`${designName}:space:${room.roomId}`)}',$,${ifcText(room.name)},$,$,#${spacePlacement},#${shape},${ifcText(`${room.name} ${room.areaSquareMetres.toFixed(1)} m2`)},.ELEMENT.,.INTERNAL.,$)`);
-      storeys[storeyIndex].spaces.push(space);
+      roomStorey.spaces.push(space);
     }
-  });
+  }
+
+  );
 
   // Facade parts: plain boxes of the right size and place, named so they can be found and replaced by detailed models.
+  // for (const placed of analysis.facade.placements) {
+  //   const storeyIndex = placed.anchor === "storey" ? Math.min(placed.level + 1, storeys.length - 2) : placed.anchor === "ground" ? 1 : storeys.length - 1;
+  //   const plan = facadePlanBox(placed, footprint);
+  //   addBox(storeyIndex, {
+  //     name: `Facade ${placed.label} ${placed.placementId} (${placed.side}, ${placed.finishLabel})`, kind: "proxy", xMetres: plan.centreX, yMetres: plan.centreY,
+  //     zMetres: placed.bottomMetres - storeys[storeyIndex].elevation, sizeXMetres: plan.sizeX, sizeYMetres: plan.sizeY, sizeZMetres: placed.heightMetres, predefined: "NOTDEFINED",
+  //   });
+  // }
+
   for (const placed of analysis.facade.placements) {
     const storeyIndex = placed.anchor === "storey" ? Math.min(placed.level + 1, storeys.length - 2) : placed.anchor === "ground" ? 1 : storeys.length - 1;
+    const facadeStorey = storeys[storeyIndex];
+    if (!facadeStorey) throw new Error(`No storey at index ${storeyIndex} for facade placement "${placed.placementId}"`);
     const plan = facadePlanBox(placed, footprint);
     addBox(storeyIndex, {
       name: `Facade ${placed.label} ${placed.placementId} (${placed.side}, ${placed.finishLabel})`, kind: "proxy", xMetres: plan.centreX, yMetres: plan.centreY,
-      zMetres: placed.bottomMetres - storeys[storeyIndex].elevation, sizeXMetres: plan.sizeX, sizeYMetres: plan.sizeY, sizeZMetres: placed.heightMetres, predefined: "NOTDEFINED",
+      zMetres: placed.bottomMetres - facadeStorey.elevation, sizeXMetres: plan.sizeX, sizeYMetres: plan.sizeY, sizeZMetres: placed.heightMetres, predefined: "NOTDEFINED",
     });
   }
 

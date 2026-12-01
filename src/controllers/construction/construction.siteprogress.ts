@@ -106,16 +106,37 @@ export const learnFromEntries = (entries: SiteProgressEntry[]): { figures: SiteF
     const dates = list.map((entry) => entry.date).sort();
     const packOutput = row?.outputPerCrewDay ?? null;
     const packRatio = row ? row.crewWorkers - 1 : null;
+    // figures.push({
+    //   workKey, description: row?.description ?? workKey, unit: row?.unit ?? list[0].unit, entries: list.length, totalQuantity: rounded(totalQuantity), totalSkilledWorkerDays: rounded(skilled),
+    //   outputPerSkilledDay: rounded(output), helperRatio: rounded(helperRatio), lowest: hasRange ? rounded(Math.min(...perEntry)) : null, highest: hasRange ? rounded(Math.max(...perEntry)) : null,
+    //   isUsed, packOutput: packOutput === null ? null : rounded(packOutput, 3), packHelperRatio: packRatio === null ? null : rounded(packRatio),
+    //   differencePercentage: packOutput ? rounded(((output - packOutput) / packOutput) * 100, 1) : null, firstDate: dates[0], lastDate: dates[dates.length - 1],
+    // });
+
+    const firstEntry = list[0];
+    if (!firstEntry) continue; // list is empty for this workKey — nothing to report
+
+    const firstDate = dates[0];
+    const lastDate = dates[dates.length - 1];
+    if (firstDate === undefined || lastDate === undefined) continue; // no dated entries — nothing to report
+
     figures.push({
-      workKey, description: row?.description ?? workKey, unit: row?.unit ?? list[0].unit, entries: list.length, totalQuantity: rounded(totalQuantity), totalSkilledWorkerDays: rounded(skilled),
+      workKey, description: row?.description ?? workKey, unit: row?.unit ?? firstEntry.unit, entries: list.length, totalQuantity: rounded(totalQuantity), totalSkilledWorkerDays: rounded(skilled),
       outputPerSkilledDay: rounded(output), helperRatio: rounded(helperRatio), lowest: hasRange ? rounded(Math.min(...perEntry)) : null, highest: hasRange ? rounded(Math.max(...perEntry)) : null,
       isUsed, packOutput: packOutput === null ? null : rounded(packOutput, 3), packHelperRatio: packRatio === null ? null : rounded(packRatio),
-      differencePercentage: packOutput ? rounded(((output - packOutput) / packOutput) * 100, 1) : null, firstDate: dates[0], lastDate: dates[dates.length - 1],
+      differencePercentage: packOutput ? rounded(((output - packOutput) / packOutput) * 100, 1) : null, firstDate, lastDate,
     });
+
+    // if (isUsed) overrides.push({
+    //   workKey, outputPerCrewDay: rounded(output, 4), crewWorkers: Math.max(1, rounded(1 + helperRatio)),
+    //   ...(hasRange ? { outputLow: rounded(Math.min(...perEntry), 4), outputHigh: rounded(Math.max(...perEntry), 4) } : {}),
+    //   source: `Site records: ${list.length} entries from ${dates[0]} to ${dates[dates.length - 1]}, ${rounded(totalQuantity)} ${row?.unit ?? list[0].unit} in ${rounded(skilled)} skilled worker-days (${rounded(helpers)} helper worker-days)`,
+    // });
+
     if (isUsed) overrides.push({
       workKey, outputPerCrewDay: rounded(output, 4), crewWorkers: Math.max(1, rounded(1 + helperRatio)),
       ...(hasRange ? { outputLow: rounded(Math.min(...perEntry), 4), outputHigh: rounded(Math.max(...perEntry), 4) } : {}),
-      source: `Site records: ${list.length} entries from ${dates[0]} to ${dates[dates.length - 1]}, ${rounded(totalQuantity)} ${row?.unit ?? list[0].unit} in ${rounded(skilled)} skilled worker-days (${rounded(helpers)} helper worker-days)`,
+      source: `Site records: ${list.length} entries from ${firstDate} to ${lastDate}, ${rounded(totalQuantity)} ${row?.unit ?? firstEntry.unit} in ${rounded(skilled)} skilled worker-days (${rounded(helpers)} helper worker-days)`,
     });
   }
   figures.sort((a, b) => a.description.localeCompare(b.description));

@@ -119,16 +119,37 @@ const stripTags = (html: string): string => decodeEntities(html.replace(/<[^>]*>
 const ORDER_PATTERN = /G\.?\s?O\.?\s*\(?\s*(?:Ms|Rt|D)?\.?\s*\)?\s*(?:No\.?|Number)?\s*[:.]?\s*(\d{1,4})/i;
 const LOOKS_LIKE_ORDER = (text: string, href: string): boolean => ORDER_PATTERN.test(text) || /\.pdf(\?|#|$)/i.test(href) || /amend|rule|notification|gazette/i.test(text);
 
+// export const extractLinks = (html: string, baseUrl: string): WatchLink[] => {
+//   const withoutScripts = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
+//   const found = new Map<string, WatchLink>();
+//   const pattern = /<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+//   let match: RegExpExecArray | null = pattern.exec(withoutScripts);
+//   while (match !== null && found.size < 3000) {
+//     let href: string;
+//     try { href = new URL(decodeEntities(match[1]), baseUrl).toString(); } catch { match = pattern.exec(withoutScripts); continue; }
+//     if (/^(javascript|mailto|tel):/i.test(href)) { match = pattern.exec(withoutScripts); continue; }
+//     const text = stripTags(match[2]).slice(0, 300);
+//     const key = `${href}\u0000${text}`;
+//     if (!found.has(key)) found.set(key, { text, href, looksLikeOrder: LOOKS_LIKE_ORDER(text, href) });
+//     match = pattern.exec(withoutScripts);
+//   }
+//   return [...found.values()];
+// };
+
+
 export const extractLinks = (html: string, baseUrl: string): WatchLink[] => {
   const withoutScripts = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
   const found = new Map<string, WatchLink>();
   const pattern = /<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let match: RegExpExecArray | null = pattern.exec(withoutScripts);
   while (match !== null && found.size < 3000) {
+    const rawHref = match[1];
+    const rawText = match[2];
+    if (rawHref === undefined || rawText === undefined) { match = pattern.exec(withoutScripts); continue; }
     let href: string;
-    try { href = new URL(decodeEntities(match[1]), baseUrl).toString(); } catch { match = pattern.exec(withoutScripts); continue; }
+    try { href = new URL(decodeEntities(rawHref), baseUrl).toString(); } catch { match = pattern.exec(withoutScripts); continue; }
     if (/^(javascript|mailto|tel):/i.test(href)) { match = pattern.exec(withoutScripts); continue; }
-    const text = stripTags(match[2]).slice(0, 300);
+    const text = stripTags(rawText).slice(0, 300);
     const key = `${href}\u0000${text}`;
     if (!found.has(key)) found.set(key, { text, href, looksLikeOrder: LOOKS_LIKE_ORDER(text, href) });
     match = pattern.exec(withoutScripts);

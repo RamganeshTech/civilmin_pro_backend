@@ -50,23 +50,44 @@ const compare = (left: number | string | boolean | undefined, operator: Conditio
 };
 export const conditionsHold = (conditions: Condition[] | undefined, measures: Measures): boolean => (conditions ?? []).every((condition) => compare(measures[condition.measure], condition.op, condition.value));
 
+// const pickBand = (bands: Band[], driver: number): { value: number; label: string } => {
+//   for (let index = 0; index < bands.length; index += 1) {
+//     const band = bands[index];
+//     if (band.upTo === null || driver <= band.upTo + 1e-9) {
+//       const lower = index === 0 ? null : bands[index - 1].upTo;
+//       const label = band.upTo === null ? `above ${lower}` : lower === null ? `up to ${band.upTo}` : `above ${lower} up to ${band.upTo}`;
+//       return { value: band.value, label };
+//     }
+//   }
+//   const last = bands[bands.length - 1];
+//   return { value: last.value, label: "above the last band" };
+// };
+
 const pickBand = (bands: Band[], driver: number): { value: number; label: string } => {
   for (let index = 0; index < bands.length; index += 1) {
     const band = bands[index];
+    if (!band) continue;
     if (band.upTo === null || driver <= band.upTo + 1e-9) {
-      const lower = index === 0 ? null : bands[index - 1].upTo;
+      const lower = index === 0 ? null : (bands[index - 1]?.upTo ?? null);
       const label = band.upTo === null ? `above ${lower}` : lower === null ? `up to ${band.upTo}` : `above ${lower} up to ${band.upTo}`;
       return { value: band.value, label };
     }
   }
   const last = bands[bands.length - 1];
+  if (!last) throw new Error("pickBand: bands array is empty");
   return { value: last.value, label: "above the last band" };
 };
 
 /** Decides which part of the rules a building falls under, from the pack's own thresholds. */
+// export const classifyBuilding = (pack: RulePack, input: { buildingHeightMetres: number; dwellingUnits: number; upperFloors: number; groundFloorUse: "habitable" | "stilt" }): { category: RuleCategory; label: string; reason: string } => {
+//   const highRise = pack.parameters.highRiseHeightMetres;
+//   if (input.buildingHeightMetres > highRise.value + 1e-9) {
+
 export const classifyBuilding = (pack: RulePack, input: { buildingHeightMetres: number; dwellingUnits: number; upperFloors: number; groundFloorUse: "habitable" | "stilt" }): { category: RuleCategory; label: string; reason: string } => {
   const highRise = pack.parameters.highRiseHeightMetres;
+  if (!highRise) throw new Error("Rule pack is missing the highRiseHeightMetres parameter");
   if (input.buildingHeightMetres > highRise.value + 1e-9) {
+
     return { category: "highRise", label: "High-rise (Rule 39)", reason: `Height ${metresText(input.buildingHeightMetres)} is above the high-rise limit of ${metresText(highRise.value)}.` };
   }
   // Rule 35(1)(a) as amended by G.O.(Ms) No. 69 of 11 Mar 2024: up to 16 dwellings and up to the small-building height (14 m). Above that, Rule 35(1)(b).
@@ -182,9 +203,29 @@ export const evaluateRulePack = (pack: RulePack, context: RuleContext, categoryL
       case "classification":
         results.push(base(rule, "info", categoryLabel, categoryLabel, String(context.measures.categoryReason ?? "")));
         break;
+      // case "highRise": {
+      //   const height = readNumber(context.measures, "buildingHeightMetres");
+      //   const parameter = pack.parameters[rule.parameter];
+      //   const pending = parameter.pendingValue;
+      //   let status: RuleStatus = "info";
+      //   let calculation = `Height ${metresText(height)} is below the limit of ${metresText(parameter.value)}.`;
+      //   if (height > parameter.value + 1e-9) {
+      //     status = "notChecked";
+      //     calculation = `Height ${metresText(height)} is above ${metresText(parameter.value)}: high-rise rules apply and are not loaded.`;
+      //   } else if (pending !== null && pending > parameter.value && height > parameter.value - 1.5) {
+      //     calculation += ` Close to the limit: ${parameter.pendingReference} moves it to ${metresText(pending)}.`;
+      //   }
+      //   results.push(base(rule, status, `below ${metresText(parameter.value)}${pending !== null ? ` (reported ${metresText(pending)})` : ""}`, metresText(height), calculation));
+      //   break;
+      // }
+
       case "highRise": {
         const height = readNumber(context.measures, "buildingHeightMetres");
         const parameter = pack.parameters[rule.parameter];
+        if (!parameter) {
+          results.push(base(rule, "notChecked", rule.parameter, "not checked", `Rule pack is missing the "${rule.parameter}" parameter.`));
+          break;
+        }
         const pending = parameter.pendingValue;
         let status: RuleStatus = "info";
         let calculation = `Height ${metresText(height)} is below the limit of ${metresText(parameter.value)}.`;

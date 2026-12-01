@@ -83,7 +83,23 @@ export const resolveFacade = (input: ConstructionInput, envelope: Envelope, leve
       return;
     }
 
+    // const finish = spec.finishes.find((option) => option.key === item.finish) ?? spec.finishes[0];
+
+
+    // const quantity = spec.basis === "area" ? item.widthMetres * item.heightMetres : spec.basis === "length" ? item.widthMetres : 1;
+    // placements.push({
+    //   placementId, componentId: item.componentId, label: spec.label, side: item.side, level: item.level, levelName, anchor: spec.anchor,
+    //   centreMetres: item.centreMetres, widthMetres: item.widthMetres, heightMetres: item.heightMetres, leftMetres: round(left, 3), rightMetres: round(right, 3),
+    //   bottomMetres: round(bottom, 3), topMetres: round(bottom + item.heightMetres, 3), projectionMetres: spec.projectionMetres, finish: finish?.key, finishLabel: finish.label, colour: finish.colour,
+    //   quantity: round(quantity, 2), rateKey: spec.rateKey, isCantilever: spec.isCantilever,
+    // });
+
+
     const finish = spec.finishes.find((option) => option.key === item.finish) ?? spec.finishes[0];
+    if (!finish) {
+      note(placementId, "fail", `${name}: no finish is configured for this component. Add one to the catalogue.`);
+      return;
+    }
     const quantity = spec.basis === "area" ? item.widthMetres * item.heightMetres : spec.basis === "length" ? item.widthMetres : 1;
     placements.push({
       placementId, componentId: item.componentId, label: spec.label, side: item.side, level: item.level, levelName, anchor: spec.anchor,
@@ -106,10 +122,25 @@ export const resolveFacade = (input: ConstructionInput, envelope: Envelope, leve
   });
 
   // Overlaps: same side, same kind of place, both drawn. A name panel may sit on any wall.
+  // for (let first = 0; first < placements.length; first += 1) {
+  //   for (let second = first + 1; second < placements.length; second += 1) {
+  //     const a = placements[first];
+  //     const b = placements[second];
+  //     if (a.side !== b.side || a.anchor !== b.anchor) continue;
+  //     if (a.componentId === "nameSign" || b.componentId === "nameSign") continue;
+  //     const across = Math.min(a.rightMetres, b.rightMetres) - Math.max(a.leftMetres, b.leftMetres);
+  //     const up = Math.min(a.topMetres, b.topMetres) - Math.max(a.bottomMetres, b.bottomMetres);
+  //     if (across > OVERLAP_TOLERANCE_METRES && up > OVERLAP_TOLERANCE_METRES) {
+  //       note(a.placementId, "fail", `${a.label} and ${b.label} overlap on the ${a.side} facade by ${round(across, 2)} m. Move one of them.`);
+  //     }
+  //   }
+  // }
+
   for (let first = 0; first < placements.length; first += 1) {
     for (let second = first + 1; second < placements.length; second += 1) {
       const a = placements[first];
       const b = placements[second];
+      if (!a || !b) continue;
       if (a.side !== b.side || a.anchor !== b.anchor) continue;
       if (a.componentId === "nameSign" || b.componentId === "nameSign") continue;
       const across = Math.min(a.rightMetres, b.rightMetres) - Math.max(a.leftMetres, b.leftMetres);

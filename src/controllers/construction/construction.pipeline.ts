@@ -6,7 +6,8 @@
 import { analyseDesign } from "./construction.analysis.js";
 import type { AdapterHost, RegistryEntry } from "./construction.registry.js";
 import { providersOf } from "./construction.registry.js";
-import type { ComplianceReport, ConstructionInput, DesignAnalysis, PriceInputs, QuantitiesAndCost, StructurePreDesign } from "./construction.types";
+import type { ComplianceReport, ConstructionInput, DesignAnalysis, PriceInputs, QuantitiesAndCost, StructurePreDesign } from "./construction.types.js";
+
 
 const looksLikeCompliance = (value: unknown): value is ComplianceReport => typeof value === "object" && value !== null && Array.isArray((value as ComplianceReport).results) && typeof (value as ComplianceReport).overall === "string";
 const looksLikeStructure = (value: unknown): value is StructurePreDesign => typeof value === "object" && value !== null && typeof (value as StructurePreDesign).slab?.overallDepthMillimetres === "number" && typeof (value as StructurePreDesign).grid?.columnCount === "number";

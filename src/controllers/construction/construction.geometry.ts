@@ -23,10 +23,15 @@ const FLOOR_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor
 export const buildingHeightMetres = (building: Pick<BuildingInput, "plinthHeightMetres" | "floorHeightMetres" | "upperFloors">): number =>
   round(building.plinthHeightMetres + (building.upperFloors + 1) * building.floorHeightMetres, 3);
 
+// export const buildLevels = (building: BuildingInput): Level[] => {
+//   const levels: Level[] = [{ name: "Ground level", elevationMetres: 0, kind: "plinth" }];
+//   for (let index = 0; index <= building.upperFloors; index += 1) {
+//     const name = index === 0 && building.groundFloorUse === "stilt" ? "Stilt floor" : FLOOR_NAMES[index];
+//     levels.push({ name, elevationMetres: round(building.plinthHeightMetres + index * building.floorHeightMetres, 3), kind: index === 0 && building.groundFloorUse === "stilt" ? "stilt" : "floor" });
 export const buildLevels = (building: BuildingInput): Level[] => {
   const levels: Level[] = [{ name: "Ground level", elevationMetres: 0, kind: "plinth" }];
   for (let index = 0; index <= building.upperFloors; index += 1) {
-    const name = index === 0 && building.groundFloorUse === "stilt" ? "Stilt floor" : FLOOR_NAMES[index];
+    const name = index === 0 && building.groundFloorUse === "stilt" ? "Stilt floor" : (FLOOR_NAMES[index] ?? `Floor ${index}`);
     levels.push({ name, elevationMetres: round(building.plinthHeightMetres + index * building.floorHeightMetres, 3), kind: index === 0 && building.groundFloorUse === "stilt" ? "stilt" : "floor" });
   }
   const terrace = building.plinthHeightMetres + (building.upperFloors + 1) * building.floorHeightMetres;
@@ -269,9 +274,14 @@ export const buildLayout = (building: BuildingInput, footprint: Rectangle): Layo
   const floors: FloorPlan[] = [];
   const unitsPerFloor = building.kind === "apartment" ? Math.max(1, Math.ceil(building.dwellingUnits / (building.groundFloorUse === "stilt" ? building.upperFloors : building.upperFloors + 1))) : 1;
 
+  // for (let floorIndex = 0; floorIndex <= building.upperFloors; floorIndex += 1) {
+  //   const isStilt = floorIndex === 0 && building.groundFloorUse === "stilt";
+  //   const name = isStilt ? "Stilt floor" : FLOOR_NAMES[floorIndex];
+
   for (let floorIndex = 0; floorIndex <= building.upperFloors; floorIndex += 1) {
-    const isStilt = floorIndex === 0 && building.groundFloorUse === "stilt";
-    const name = isStilt ? "Stilt floor" : FLOOR_NAMES[floorIndex];
+  const isStilt = floorIndex === 0 && building.groundFloorUse === "stilt";
+  const name = isStilt ? "Stilt floor" : (FLOOR_NAMES[floorIndex] ?? `Floor ${floorIndex}`);
+  
     let rooms: RoomPlan[] = [];
     let nextId = 1;
     if (isStilt) {

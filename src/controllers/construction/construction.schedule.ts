@@ -329,11 +329,24 @@ export const estimateSchedule = (analysis: DesignAnalysis, options: ScheduleOpti
   const monsoonOn = options.applyMonsoon && options.startDate !== null;
   const monsoonMonths = options.monsoonMonths ?? MONSOON_MONTHS;
   const workingDates: string[] = [];
+  // const dateOfWorkingDay = (index: number): string => {
+  //   if (workingDates.length === 0 && options.startDate) { workingDates.push(addWorkingDays(options.startDate, 0, options.workingDaysPerWeek)); }
+  //   while (workingDates.length <= index) workingDates.push(addWorkingDays(workingDates[workingDates.length - 1], 1, options.workingDaysPerWeek));
+  //   return workingDates[index];
+  // };
+
   const dateOfWorkingDay = (index: number): string => {
     if (workingDates.length === 0 && options.startDate) { workingDates.push(addWorkingDays(options.startDate, 0, options.workingDaysPerWeek)); }
-    while (workingDates.length <= index) workingDates.push(addWorkingDays(workingDates[workingDates.length - 1], 1, options.workingDaysPerWeek));
-    return workingDates[index];
+    while (workingDates.length <= index) {
+      const last = workingDates[workingDates.length - 1];
+      if (last === undefined) throw new Error("dateOfWorkingDay: no start date to build the working-day sequence from");
+      workingDates.push(addWorkingDays(last, 1, options.workingDaysPerWeek));
+    }
+    const result = workingDates[index];
+    if (result === undefined) throw new Error(`dateOfWorkingDay: no date generated for index ${index}`);
+    return result;
   };
+
   const days = (workerDays: number, workers: number, weather: boolean, startIndex: number, efficiency: number): { days: number; monsoonDays: number } => {
     const need = workerDays * (weather ? weatherFactor : 1);
     if (need <= 0) return { days: 0, monsoonDays: 0 };
@@ -353,36 +366,67 @@ export const estimateSchedule = (analysis: DesignAnalysis, options: ScheduleOpti
     const finish: Record<string, number> = {}; const start: Record<string, number> = {};
     const duration: Record<string, number> = {}; const monsoonDays: Record<string, number> = {};
     const efficiency = pick === "low" ? MONSOON_EFFICIENCY.best : pick === "high" ? MONSOON_EFFICIENCY.worst : MONSOON_EFFICIENCY.expected;
+    // for (const entry of costed) {
+    //   const workers = options.workersByActivity[entry.node.id] ?? defaultWorkers;
+    //   const amount = pick === "low" ? entry.lowWorkerDays : pick === "high" ? entry.highWorkerDays : entry.workerDays;
+    //   start[entry.node.id] = Math.max(0, ...entry.node.predecessors.map((predecessor) => (finish[predecessor.id] ?? 0) + predecessor.lagDays));
+    //   const timed = days(amount, workers, entry.node.weather, start[entry.node.id], efficiency);
+    //   duration[entry.node.id] = timed.days; monsoonDays[entry.node.id] = timed.monsoonDays;
+    //   finish[entry.node.id] = start[entry.node.id] + duration[entry.node.id];
+    // }
+
     for (const entry of costed) {
       const workers = options.workersByActivity[entry.node.id] ?? defaultWorkers;
       const amount = pick === "low" ? entry.lowWorkerDays : pick === "high" ? entry.highWorkerDays : entry.workerDays;
-      start[entry.node.id] = Math.max(0, ...entry.node.predecessors.map((predecessor) => (finish[predecessor.id] ?? 0) + predecessor.lagDays));
-      const timed = days(amount, workers, entry.node.weather, start[entry.node.id], efficiency);
+      const startDay = Math.max(0, ...entry.node.predecessors.map((predecessor) => (finish[predecessor.id] ?? 0) + predecessor.lagDays));
+      start[entry.node.id] = startDay;
+      const timed = days(amount, workers, entry.node.weather, startDay, efficiency);
       duration[entry.node.id] = timed.days; monsoonDays[entry.node.id] = timed.monsoonDays;
-      finish[entry.node.id] = start[entry.node.id] + duration[entry.node.id];
+      finish[entry.node.id] = startDay + timed.days;
     }
+
     return { start, finish, duration, monsoonDays, total: Math.max(0, ...Object.values(finish)) };
   };
   const expected = run("expected"); const low = run("low"); const high = run("high");
 
   /* critical path: walk back from the latest finish through the predecessor that sets each start */
+  // const critical = new Set<string>();
+  // const lastEntry = [...costed].sort((a, b) => expected.finish[b.node.id] - expected.finish[a.node.id])[0];
+  // let cursor: Node | undefined = lastEntry?.node;
+  // while (cursor) {
+  //   critical.add(cursor.id);
+  //   const target: number = expected.start[cursor.id];
+  //   const driver: { id: string; lagDays: number } | undefined = cursor.predecessors.find((predecessor) => (expected.finish[predecessor.id] ?? 0) + predecessor.lagDays === target && target > 0);
+  //   cursor = driver ? nodes.find((node) => node.id === driver.id) : undefined;
+  // }
+
   const critical = new Set<string>();
-  const lastEntry = [...costed].sort((a, b) => expected.finish[b.node.id] - expected.finish[a.node.id])[0];
+  const lastEntry = [...costed].sort((a, b) => (expected.finish[b.node.id] ?? 0) - (expected.finish[a.node.id] ?? 0))[0];
   let cursor: Node | undefined = lastEntry?.node;
   while (cursor) {
     critical.add(cursor.id);
-    const target: number = expected.start[cursor.id];
+    const target: number = expected.start[cursor.id] ?? 0;
     const driver: { id: string; lagDays: number } | undefined = cursor.predecessors.find((predecessor) => (expected.finish[predecessor.id] ?? 0) + predecessor.lagDays === target && target > 0);
     cursor = driver ? nodes.find((node) => node.id === driver.id) : undefined;
   }
 
+
+  // const activities: ScheduleActivity[] = costed.map(({ node, workerDays, lowWorkerDays, highWorkerDays, method, basis }) => ({
+  //   activityId: node.id, name: node.name, lineIds: node.lines.map(({ line }) => line.lineId).filter((id, index, all) => all.indexOf(id) === index),
+  //   workerDays: rounded(workerDays), method, workers: options.workersByActivity[node.id] ?? defaultWorkers,
+  //   durationDays: expected.duration[node.id], lowDays: low.duration[node.id], highDays: high.duration[node.id],
+  //   startDay: expected.start[node.id], finishDay: expected.finish[node.id], monsoonDays: expected.monsoonDays[node.id], isCritical: critical.has(node.id),
+  //   predecessors: node.predecessors.map((predecessor) => predecessor.id), basis: `${basis}. Range ${rounded(lowWorkerDays)} to ${rounded(highWorkerDays)} worker-days.`,
+  // }));
+
   const activities: ScheduleActivity[] = costed.map(({ node, workerDays, lowWorkerDays, highWorkerDays, method, basis }) => ({
-    activityId: node.id, name: node.name, lineIds: node.lines.map(({ line }) => line.lineId).filter((id, index, all) => all.indexOf(id) === index),
-    workerDays: rounded(workerDays), method, workers: options.workersByActivity[node.id] ?? defaultWorkers,
-    durationDays: expected.duration[node.id], lowDays: low.duration[node.id], highDays: high.duration[node.id],
-    startDay: expected.start[node.id], finishDay: expected.finish[node.id], monsoonDays: expected.monsoonDays[node.id], isCritical: critical.has(node.id),
-    predecessors: node.predecessors.map((predecessor) => predecessor.id), basis: `${basis}. Range ${rounded(lowWorkerDays)} to ${rounded(highWorkerDays)} worker-days.`,
-  }));
+  activityId: node.id, name: node.name, lineIds: node.lines.map(({ line }) => line.lineId).filter((id, index, all) => all.indexOf(id) === index),
+  workerDays: rounded(workerDays), method, workers: options.workersByActivity[node.id] ?? defaultWorkers,
+  durationDays: expected.duration[node.id] ?? 0, lowDays: low.duration[node.id] ?? 0, highDays: high.duration[node.id] ?? 0,
+  startDay: expected.start[node.id] ?? 0, finishDay: expected.finish[node.id] ?? 0, monsoonDays: expected.monsoonDays[node.id] ?? 0, isCritical: critical.has(node.id),
+  predecessors: node.predecessors.map((predecessor) => predecessor.id), basis: `${basis}. Range ${rounded(lowWorkerDays)} to ${rounded(highWorkerDays)} worker-days.`,
+}));
+
 
   const totalWorkerDays = productivityWorkerDays + costDerivedWorkerDays;
   const assumptions = [

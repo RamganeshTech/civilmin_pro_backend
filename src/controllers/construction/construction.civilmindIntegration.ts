@@ -104,7 +104,7 @@ export const ratesFromMaterialItems = (items: CivilMindMaterialItem[], map: Reco
     if (!item) { keptSample.push({ rateKey, reason: "itemNotFoundInCivilMind", detail: `No material item "${match.productName ?? match.refNo}" in CivilMind.` }); continue; }
     if (item.isActive === false || (item.status !== undefined && item.status !== "Active")) { keptSample.push({ rateKey, reason: "itemNotActive", detail: `"${item.productName}" is ${item.status ?? "inactive"} in CivilMind.` }); continue; }
     const conversion = CIVILMIND_UNIT_TO_STUDIO[item.unit];
-    const studioUnit = SAMPLE_CIVIL_RATES[rateKey].unit;
+    const studioUnit = SAMPLE_CIVIL_RATES[rateKey]?.unit;
     if (!conversion || conversion.studioUnit !== studioUnit) { keptSample.push({ rateKey, reason: "unitCannotBeConverted", detail: `"${item.productName}" is priced per ${item.unit}; this key needs ${studioUnit}.` }); continue; }
     const rate = item.currentRate * conversion.civilMindUnitsPerStudioUnit;
     if (!Number.isFinite(rate) || rate <= 0) { keptSample.push({ rateKey, reason: "rateNotPositive", detail: `"${item.productName}" has rate ${item.currentRate}.` }); continue; }

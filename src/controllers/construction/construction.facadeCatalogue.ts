@@ -199,10 +199,19 @@ export const expandTemplate = (template: FacadeTemplate, geometry: TemplateGeome
     const level = piece.level === "ground" ? 0 : piece.level === "top" ? geometry.upperFloors : Math.min(piece.level, geometry.upperFloors);
     const width = Math.min(piece.widthMetres ?? spec.defaultWidthMetres, spec.maximumWidthMetres, Math.max(spec.minimumWidthMetres, facadeWidth - 0.4));
     const centre = Math.min(facadeWidth - width / 2 - 0.1, Math.max(width / 2 + 0.1, piece.centreFraction * facadeWidth));
-    result.push({
-      componentId: piece.componentId, side: piece.side, level, centreMetres: Math.round(centre * 100) / 100, widthMetres: Math.round(width * 100) / 100,
-      heightMetres: spec.defaultHeightMetres, finish: piece.finish ?? spec.finishes[0].key,
-    });
+    // result.push({
+    //   componentId: piece.componentId, side: piece.side, level, centreMetres: Math.round(centre * 100) / 100, widthMetres: Math.round(width * 100) / 100,
+    //   heightMetres: spec.defaultHeightMetres, finish: piece.finish ?? spec?.finishes?.[0].key,
+    // });
+
+    const defaultFinish = spec.finishes[0];
+    if (!defaultFinish) continue; // catalogue entry has no finishes configured — skip this piece
+
+result.push({
+  componentId: piece.componentId, side: piece.side, level, centreMetres: Math.round(centre * 100) / 100, widthMetres: Math.round(width * 100) / 100,
+  heightMetres: spec.defaultHeightMetres, finish: piece.finish ?? defaultFinish?.key,
+});
+
   }
   return result;
 };
