@@ -47,7 +47,6 @@ statutoryFormRoutes.put(
     "/v1/:organizationId/:projectId/:formId/proofs",
     writeRoles,
     upload.array("files", 20),
-
     statutoryFormController.uploadStatutoryProofs
   );
 

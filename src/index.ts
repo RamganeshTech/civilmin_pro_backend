@@ -31,6 +31,7 @@ import formulaItemRoutes from './routes/formula_routes/formulaItem.routes.js';
 import costCalculatorRoutes from './routes/costCalculator_routes/costCalculator.routes.js';
 import ConstructionRoutes from './controllers/construction/construction.service.js';
 import projectAuditRoutes from './routes/projectAudit_routes/projectAudit.routes.js';
+import gateControlRoutes from './routes/gateControl_routes/gateControl.routes.js';
 
 // Load environment variables
 dotenv.config({ path: '.env' });
@@ -96,6 +97,9 @@ app.use("/api/inspection", inspectionLotRoutes);
 app.use("/api/control", controlRoutes);
 app.use("/api/legalsource", legalSourceRoutes);
 app.use("/api/statutoryform", statutoryFormRoutes);
+
+app.use("/api/gatecontrol", gateControlRoutes);
+
 app.use("/api/defectRoutes", defectRoutes);
 app.use("/api/project-audit", projectAuditRoutes);
 

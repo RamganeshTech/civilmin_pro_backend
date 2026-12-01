@@ -7,14 +7,6 @@ import { InspectionLotModel } from "../../models/inspection_model/inspectionLot.
 import { ControlModel } from "../../models/control_model/control.model.js";
 import { StatutoryFormModel } from "../../models/statutoryForm_model/statutoryForm.model.js";
 import { uploadFileToS3 } from "../../utils/s3Upload.js";
-// import { ApiError } from "../utils/apiError";
-// import { EvidenceModel, IEvidence, EvidenceContextKind } from "../models/evidence.model";
-// import { uploadFileToS3 } from "../services/upload.service";
-// import { ProjectModel } from "../models/project.model";
-// import { LifeCycleModel } from "../models/lifeCycle.model";
-// import { InspectionLotModel } from "../models/inspectionLot.model";
-// import { ControlModel } from "../models/control.model";
-// import { StatutoryFormModel } from "../models/statutoryForm.model";
 
 const assertProjectBelongsToOrg = async (organizationId: string, projectId: string): Promise<void> => {
   if (!isValidObjectId(organizationId)) throw new ApiError(400, "Invalid organizationId");
@@ -117,6 +109,63 @@ export const createEvidence = async (
 
   return { evidence };
 };
+
+
+
+const detachEvidenceFromTarget = async (
+  kind: string,
+  refId: unknown ,
+  projectId: string,
+  evidenceId: string
+): Promise<void> => {
+  switch (kind) {
+    case "gate":
+      // await LifeCycleModel.updateOne(
+      
+      const life = await LifeCycleModel.updateOne(
+        { projectId, _id: refId  },
+        { $pull: { evidenceIds: evidenceId } }
+      );
+      break;
+    case "lot":
+      await InspectionLotModel.updateOne({ _id: refId, projectId }, { $pull: { evidenceIds: evidenceId } });
+      break;
+    case "control":
+      await ControlModel.updateOne({ _id: refId, projectId }, { $pull: { evidenceIds: evidenceId } });
+      break;
+    case "form":
+      await StatutoryFormModel.updateOne({ _id: refId, projectId }, { $pull: { evidenceIds: evidenceId } });
+      break;
+    case "general":
+    default:
+      break;
+  }
+};
+
+export const deleteEvidence = async (
+  organizationId: string,
+  projectId: string,
+  evidenceId: string
+): Promise<IEvidence> => {
+  const evidence = await EvidenceModel.findOne({
+    _id: evidenceId,
+    organizationId,
+    projectId,
+    isActive: true,
+  });
+  if (!evidence) throw new ApiError(404, "Evidence not found");
+
+  evidence.isActive = false;
+  await evidence.save();
+
+
+  if (evidence.context?.kind) {
+    await detachEvidenceFromTarget(evidence.context.kind, evidence.context.refId, projectId, evidenceId);
+  }
+
+  return evidence;
+};
+
 
 export const getEvidenceList = async (
   organizationId: string,

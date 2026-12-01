@@ -93,6 +93,7 @@ export const getLifeCycleGateById = async (
   }
 };
 
+
 export const updateLifeCycleGateDraft = async (
   req: RoleBasedRequest,
   res: Response,
@@ -116,7 +117,7 @@ export const updateLifeCycleGateDraft = async (
       return;
     }
 
-    const result = await lifeCycleService.updateLifeCycleGateDraft(organizationId, projectId, gateId, req.body);
+    const result = await lifeCycleService.updateLifeCycleGateDraft(organizationId, projectId, gateId, req.body, userId);
 
     await recordProjectAudit(
       organizationId,
@@ -183,3 +184,56 @@ export const lockLifeCycleGate = async (
     next(error);
   }
 };
+
+
+
+export const uploadGateEvidence = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { userId, role, userName } = req.user!;
+    const { organizationId, projectId, gateId } = req.params;
+    const files = req.files as Express.Multer.File[] | undefined;
+
+    if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+    if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+    if (!gateId) {
+      res.status(400).json({ ok: false, message: "gateId is required" });
+      return;
+    }
+    if (!files || files.length === 0) {
+      res.status(400).json({ ok: false, message: "At least one file is required" });
+      return;
+    }
+
+    const result = await lifeCycleService.uploadGateEvidence(
+      organizationId,
+      projectId,
+      gateId,
+      files,
+      { actorId: userId,  actorName: userName, actorRole: role }
+    );
+
+    await recordProjectAudit(
+      organizationId,
+      projectId,
+      { actorId: userId, actorName: userName, actorRole: role },
+      "LIFECYCLE_GATE_EVIDENCE_ATTACHED",
+      `${files.length} evidence file(s) attached to ${gateId} by ${userName}`,
+      { gateId }
+    );
+
+    res.status(200).json({ ok: true, data: result, message: "Evidence uploaded successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+

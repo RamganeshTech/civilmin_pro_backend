@@ -4,12 +4,13 @@ export type GateStatus = "DRAFT" | "LOCKED" | "REVIEW_REQUIRED";
 export type GateApplicability = "REQUIRED" | "NA" | "PENDING";
 
 export interface IGateChecklistItem {
+  _id:Types.ObjectId
   label: string;
   checked: boolean;
 }
 
 export interface IGateSignOff {
-  actorId: Types.ObjectId;
+  actorId: Types.ObjectId | string;
   actorName: string;
   actorRole: string;
   actorReg: string;

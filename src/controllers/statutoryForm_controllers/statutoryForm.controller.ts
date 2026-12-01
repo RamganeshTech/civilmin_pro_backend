@@ -262,6 +262,7 @@ export const uploadStatutoryProofs = async (
 
     res.status(200).json({ ok: true, data: result, message: "Proofs uploaded successfully" });
   } catch (error) {
+    console.log("error getting from upladstatutor proofs", error)
     next(error);
   }
 };

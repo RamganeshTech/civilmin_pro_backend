@@ -15,6 +15,13 @@ evidenceRoutes.post(
   evidenceController.createEvidence
 );
 
+
+evidenceRoutes.delete(
+  "/v1/:organizationId/:projectId/:evidenceId",
+  writeRoles,
+  evidenceController.deleteEvidence
+);
+
 evidenceRoutes.get(
   "/v1/:organizationId/:projectId",
   readRoles,

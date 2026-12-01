@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { multiAuthRole } from "../../middleware/auth.middleware.js";
 import * as lifeCycleController from "../../controllers/lifeCycle_controllers/lifeCycle.controller.js";
+import { upload } from "../../utils/s3Upload.js";
 
 const lifeCycleRoutes = Router();
 
@@ -36,5 +37,13 @@ lifeCycleRoutes.patch(
   writeRoles,
   lifeCycleController.lockLifeCycleGate
 );
+
+lifeCycleRoutes.put(
+  "/v1/:organizationId/:projectId/:gateId/evidence",
+  writeRoles,
+  upload.array("files", 20),
+  lifeCycleController.uploadGateEvidence
+);
+
 
 export default lifeCycleRoutes;
