@@ -63,6 +63,10 @@ export const getStatutoryForms = async (
   }
 };
 
+
+
+
+
 export const getStatutoryFormById = async (
   req: RoleBasedRequest,
   res: Response,
@@ -123,6 +127,33 @@ export const getStatutoryFormByIdV2 = async (
   }
 };
 
+
+
+export const getCompletionStatutoryForms = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { organizationId, projectId } = req.params;
+    const { gateId } = req.query as { gateId?: string };
+
+    if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+    if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+
+    const result = await statutoryFormService.getStatutoryForms(organizationId, projectId, gateId);
+
+    res.status(200).json({ ok: true, data: result, message: "Statutory forms fetched successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const updateStatutoryFormDraft = async (
   req: RoleBasedRequest,
@@ -267,3 +298,33 @@ export const uploadStatutoryProofs = async (
   }
 };
 
+
+
+export const getStatutoryFormsByGateController = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { organizationId, projectId, gateId } = req.params;
+
+     if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+
+     if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+    if (!gateId) {
+      res.status(400).json({ ok: false, message: "gateId is required" });
+      return;
+    }
+
+    const result = await statutoryFormService.getStatutoryFormsByGate(organizationId, projectId, gateId);
+    res.status(200).json({ ok: true, data: result, message: "Statutory forms fetched successfully" });
+  } catch (err) {
+    next(err);
+  }
+};

@@ -240,3 +240,20 @@ export const uploadStatutoryProofs = async (
 
   return { form };
 };
+
+
+
+
+export const getStatutoryFormsByGate = async (
+  organizationId: string,
+  projectId: string,
+  gateId: string
+): Promise<{ forms: IStatutoryForm[] }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
+
+  const forms = await StatutoryFormModel.find({ organizationId, projectId, gateId, isActive: true })
+    .populate("signOff.actorId", "_id userName")
+    .sort({ formId: 1 });
+
+  return { forms };
+};

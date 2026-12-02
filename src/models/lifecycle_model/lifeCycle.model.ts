@@ -30,6 +30,7 @@ export interface ILifeCycle {
 
   checklist: IGateChecklistItem[];
   evidenceIds: Types.ObjectId[];   // ref: "Evidence"
+  controlIds: Types.ObjectId[];   // ref: "ControlModel"
   notes: string | null;
 
   status: GateStatus;
@@ -76,6 +77,7 @@ const lifeCycleSchema = new Schema<ILifeCycle>(
     evidenceIds: { type: [Schema.Types.ObjectId], ref: "EvidenceModel" , default: []},
     notes: { type: String, default: null },
 
+    controlIds: { type: [Schema.Types.ObjectId], ref: "ControlModel" , default: []},
     status: { type: String, enum: ["DRAFT", "LOCKED", "REVIEW_REQUIRED"], default: "DRAFT" },
     signOff: { type: signOffSchema, default: null },
 

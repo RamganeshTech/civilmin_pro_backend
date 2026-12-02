@@ -11,6 +11,7 @@ interface ICreateControlInput {
   blocksWork?: boolean;
   affectedFromGateId: string;
   scopeId?: string;
+  affectsStage?: string;
 }
 
 interface ICloseControlInput {
@@ -26,6 +27,7 @@ const ALLOWED_CREATE_FIELDS: (keyof ICreateControlInput)[] = [
   "blocksWork",
   "affectedFromGateId",
   "scopeId",
+  "affectsStage"
 ];
 
 const assertProjectBelongsToOrg = async (organizationId: string, projectId: string): Promise<void> => {
@@ -52,9 +54,38 @@ export const createControl = async (
   }
   if (!safePayload.affectedFromGateId) throw new ApiError(400, "affectedFromGateId is required");
 
-  // STOP-WORK and CHANGE controls block work by nature, regardless of what the caller sends.
+  // // STOP-WORK and CHANGE controls block work by nature, regardless of what the caller sends.
+  // const blocksWork =
+  //   safePayload.type === "STOP" || safePayload.type === "CHANGE" ? true : !!safePayload.blocksWork;
+
+  // const control = await ControlModel.create({
+  //   ...safePayload,
+  //   description: safePayload.description.trim(),
+  //   blocksWork,
+  //   organizationId,
+  //   projectId,
+  //   createdBy,
+  // });
+
+  // if (safePayload.type === "CHANGE") {
+  //   await LifeCycleModel.updateOne(
+  //     { organizationId, projectId, gateId: safePayload.affectedFromGateId, status: "LOCKED", isActive: true },
+  //     { $set: { reviewReason: `${control._id}: ${safePayload.description.trim()}` } }
+  //   );
+  // }
+
+  // return { control };
+
+
+  // Only these types block work by nature; CHANGE is the inverse — it unlocks.
   const blocksWork =
-    safePayload.type === "STOP" || safePayload.type === "CHANGE" ? true : !!safePayload.blocksWork;
+    safePayload.type === "STOP" || safePayload.type === "NCR"
+      ? true
+      : safePayload.type === "RFI"
+        ? !!safePayload.affectsStage
+        : safePayload.type === "CHANGE"
+          ? false
+          : !!safePayload.blocksWork;
 
   const control = await ControlModel.create({
     ...safePayload,
@@ -65,10 +96,39 @@ export const createControl = async (
     createdBy,
   });
 
+  const reviewReason = `${control._id}: ${safePayload.description.trim()}`;
+
+  if (safePayload.type === "STOP") {
+    // Block the gate itself.
+    await LifeCycleModel.updateOne(
+      { organizationId, projectId, gateId: safePayload.affectedFromGateId, isActive: true },
+      { $set: { status: "LOCKED", reviewReason }, $addToSet: { controlIds: control._id } }
+    );
+  }
+
+  if (safePayload.type === "NCR") {
+    // Block the stage; stays locked until this NCR is closed elsewhere
+    // (the NCR-close flow must clear status back and null out reviewReason
+    // only if no other open STOP/NCR/CHANGE-review still references the gate).
+    await LifeCycleModel.updateOne(
+      { organizationId, projectId, gateId: safePayload.affectedFromGateId, isActive: true },
+      { $set: { status: "LOCKED", reviewReason }, $addToSet: { controlIds: control._id } }
+    );
+  }
+
+  if (safePayload.type === "RFI" && safePayload.affectsStage) {
+    // Only block the stage when the RFI is scoped to this stage.
+    await LifeCycleModel.updateOne(
+      { organizationId, projectId, gateId: safePayload.affectedFromGateId, isActive: true },
+      { $set: { status: "LOCKED", reviewReason }, $addToSet: { controlIds: control._id } }
+    );
+  }
+
   if (safePayload.type === "CHANGE") {
+    // Unlock the stage so work can proceed while the change is processed.
     await LifeCycleModel.updateOne(
       { organizationId, projectId, gateId: safePayload.affectedFromGateId, status: "LOCKED", isActive: true },
-      { $set: { reviewReason: `${control._id}: ${safePayload.description.trim()}` } }
+      { $set: { status: "DRAFT", reviewReason }, $addToSet: { controlIds: control._id } }
     );
   }
 
@@ -123,24 +183,67 @@ export const getControlsV2 = async (
   return { controls, total, page, limit };
 };
 
-  export const getControlById = async (
-    organizationId: string,
-    projectId: string,
-    controlId: string
-  ): Promise<{ control: IControl }> => {
-    await assertProjectBelongsToOrg(organizationId, projectId);
+export const getControlById = async (
+  organizationId: string,
+  projectId: string,
+  controlId: string
+): Promise<{ control: IControl }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
 
-    if (!isValidObjectId(controlId)) throw new ApiError(400, "Invalid controlId");
+  if (!isValidObjectId(controlId)) throw new ApiError(400, "Invalid controlId");
 
-    const control = await ControlModel.findOne({ _id: controlId, organizationId, projectId, isActive: true })
-      .populate("createdBy", "_id userName")
-      .populate("evidenceIds", "_id proof context")
-      .populate("closure.actorId", "_id userName");
+  const control = await ControlModel.findOne({ _id: controlId, organizationId, projectId, isActive: true })
+    .populate("createdBy", "_id userName")
+    .populate("evidenceIds", "_id proof context")
+    .populate("closure.actorId", "_id userName");
 
-    if (!control) throw new ApiError(404, "Control not found");
+  if (!control) throw new ApiError(404, "Control not found");
 
-    return { control };
-  };
+  return { control };
+};
+
+// export const closeControl = async (
+//   organizationId: string,
+//   projectId: string,
+//   controlId: string,
+//   actorId: string,
+//   actorName: string,
+//   payload: ICloseControlInput
+// ): Promise<{ control: IControl }> => {
+//   await assertProjectBelongsToOrg(organizationId, projectId);
+
+//   if (!isValidObjectId(controlId)) throw new ApiError(400, "Invalid controlId");
+//   if (!payload.role) throw new ApiError(400, "role is required");
+//   if (!payload.registrationNumber) throw new ApiError(400, "registrationNumber is required");
+//   if (!payload.resolution || !payload.resolution.trim()) {
+//     throw new ApiError(400, "resolution is required");
+//   }
+
+//   const control = await ControlModel.findOne({ _id: controlId, organizationId, projectId, isActive: true });
+//   if (!control) throw new ApiError(404, "Control not found");
+
+//   if (control.status === "CLOSED") {
+//     throw new ApiError(409, "Control is already closed");
+//   }
+
+//   const { assertRoleIsAuthorizedSigner } = await import("../appointment_controllers/appointment.service.js");
+//   await assertRoleIsAuthorizedSigner(projectId, payload.role, payload.registrationNumber);
+
+//   control.status = "CLOSED";
+//   control.resolution = payload.resolution.trim();
+//   control.closure = {
+//     actorId: actorId as any,
+//     actorName,
+//     actorRole: payload.role,
+//     actorReg: payload.registrationNumber,
+//     closedAt: new Date(),
+//   };
+
+//   await control.save();
+
+//   return { control };
+// };
+
 
 export const closeControl = async (
   organizationId: string,
@@ -180,6 +283,38 @@ export const closeControl = async (
   };
 
   await control.save();
+
+  // Pull this control off its gate's raises list regardless of whether it blocked —
+  // it's resolved now, so it shouldn't show up as an active raise anymore.
+  if (control.affectedFromGateId) {
+    await LifeCycleModel.updateOne(
+      { organizationId, projectId, gateId: control.affectedFromGateId, isActive: true },
+      { $pull: { controlIds: control._id } }
+    );
+  }
+
+  // Only this control's own gate can be affected, and only if it was actually
+  // a blocker (STOP / NCR / stage-scoped RFI). CHANGE never blocked, so closing
+  // it has nothing to unlock here.
+  if (control.blocksWork && control.affectedFromGateId) {
+    const remainingBlockers = await ControlModel.countDocuments({
+      organizationId,
+      projectId,
+      affectedFromGateId: control.affectedFromGateId,
+      isActive: true,
+      blocksWork: true,
+      status: { $ne: "CLOSED" },
+      _id: { $ne: control._id },
+    });
+
+    // Unlock only once every other open blocking control on this gate is closed too.
+    if (remainingBlockers === 0) {
+      await LifeCycleModel.updateOne(
+        { organizationId, projectId, gateId: control.affectedFromGateId, status: "LOCKED", isActive: true },
+        { $set: { status: "DRAFT", reviewReason: null } }
+      );
+    }
+  }
 
   return { control };
 };

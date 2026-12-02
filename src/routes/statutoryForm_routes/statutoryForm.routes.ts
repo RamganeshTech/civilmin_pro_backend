@@ -44,10 +44,17 @@ statutoryFormRoutes.patch(
 );
 
 statutoryFormRoutes.put(
-    "/v1/:organizationId/:projectId/:formId/proofs",
-    writeRoles,
-    upload.array("files", 20),
-    statutoryFormController.uploadStatutoryProofs
-  );
+  "/v1/:organizationId/:projectId/:formId/proofs",
+  writeRoles,
+  upload.array("files", 20),
+  statutoryFormController.uploadStatutoryProofs
+);
 
-  export default statutoryFormRoutes;
+
+statutoryFormRoutes.get(   // used to check is the lifeycycle gate has competed the correspondign form or not
+  "/v1/:organizationId/:projectId/gate/:gateId",
+  writeRoles,
+  statutoryFormController.getStatutoryFormsByGateController
+);
+
+export default statutoryFormRoutes;

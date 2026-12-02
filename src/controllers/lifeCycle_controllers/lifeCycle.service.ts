@@ -92,7 +92,8 @@ export const getLifeCycleGateById = async (
 
   const gate = await LifeCycleModel.findOne({ organizationId, projectId, gateId, isActive: true })
     .populate("createdBy", "_id userName")
-    .populate("evidenceIds", "_id proof context");
+    .populate("evidenceIds", "_id proof context")
+    .populate("controlIds", "_id type description severity blocksWork controlNo affectedFromGateId");
 
   // if (!gate) throw new ApiError(404, "Lifecycle gate not found");
   if (!gate) return { gate: null }
@@ -300,6 +301,12 @@ export const lockLifeCycleGate = async (
   const { hasOpenBlockingControlForGate } = await import("../../controllers/control_controllers/control.service.js"); 
   if (await hasOpenBlockingControlForGate(projectId, gateId)) {
     throw new ApiError(409, "Blocked by an open control against this gate");
+  }
+
+
+  const { areAllFormsCompleteForGate } = await import("../../controllers/statutoryForm_controllers/statutoryForm.service.js");
+  if (!(await areAllFormsCompleteForGate(projectId, gateId))) {
+    throw new ApiError(409, "Blocked: statutory form(s) for this gate are not COMPLETE/NA yet");
   }
 
   gate.status = "LOCKED";
