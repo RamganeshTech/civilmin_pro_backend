@@ -11,6 +11,12 @@ legalSourceRoutes.post("/v1/:organizationId/:projectId", writeRoles, legalSource
 
 legalSourceRoutes.get("/v1/:organizationId/:projectId", readRoles, legalSourceController.getLegalSources);
 
+
+
+legalSourceRoutes.get("/v1/:organizationId/:projectId/isverified", readRoles, legalSourceController.getIsAllLegalSourcesVerified);
+
+
+
 legalSourceRoutes.get(
   "/v1/:organizationId/:projectId/:sourceId",
   readRoles,

@@ -12,7 +12,7 @@ const deleteRoles = multiAuthRole("owner", "admin", "cto", "staff");
 defectRoutes.post(
   "/v1/:organizationId/:projectId",
   writeRoles,
-  upload.array("files", 5),
+  upload.array("files", 20),
   defectController.createDefect
 );
 
@@ -45,7 +45,7 @@ defectRoutes.patch(
 defectRoutes.patch(
   "/v1/:organizationId/:projectId/:defectId/media",
   writeRoles,
-  upload.array("files", 5),
+  upload.array("files", 20),
   defectController.updateDefectMedia
 );
 

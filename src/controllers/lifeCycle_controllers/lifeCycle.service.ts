@@ -298,7 +298,7 @@ export const lockLifeCycleGate = async (
   //   - block lock if this gate's related Inspection Lots aren't RELEASED
   //   - block lock if this gate's related Statutory Forms aren't COMPLETE
 
-  const { hasOpenBlockingControlForGate } = await import("../../controllers/control_controllers/control.service.js"); 
+  const { hasOpenBlockingControlForGate } = await import("../../controllers/control_controllers/control.service.js");
   if (await hasOpenBlockingControlForGate(projectId, gateId)) {
     throw new ApiError(409, "Blocked by an open control against this gate");
   }
@@ -308,6 +308,17 @@ export const lockLifeCycleGate = async (
   if (!(await areAllFormsCompleteForGate(projectId, gateId))) {
     throw new ApiError(409, "Blocked: statutory form(s) for this gate are not COMPLETE/NA yet");
   }
+
+  // 6. Legal source set must be fully verified before the lifecycle can even start — only
+  //    enforced at the first gate (sequential lock already guarantees every later gate is
+  //    unreachable until this one is LOCKED, so checking it here is sufficient).
+  if (gateIndex === 0) {
+    const { isSourceSetVerified } = await import("../../controllers/legalSource_controllers/legalSource.service.js");
+    if (!(await isSourceSetVerified(projectId))) {
+      throw new ApiError(409, "Blocked: legal source register is not fully verified");
+    }
+  }
+
 
   gate.status = "LOCKED";
   gate.reviewReason = null; // clear stale "prior approval invalidated" state on successful (re-)lock

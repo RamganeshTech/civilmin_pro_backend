@@ -32,6 +32,7 @@ import costCalculatorRoutes from './routes/costCalculator_routes/costCalculator.
 import ConstructionRoutes from './controllers/construction/construction.service.js';
 import projectAuditRoutes from './routes/projectAudit_routes/projectAudit.routes.js';
 import gateControlRoutes from './routes/gateControl_routes/gateControl.routes.js';
+import expenseRoutes from './routes/expense_routes/expense.routes.js';
 
 // Load environment variables
 dotenv.config({ path: '.env' });
@@ -111,6 +112,8 @@ app.use("/api/formula-item", formulaItemRoutes);
 app.use("/api/cost-calculator", costCalculatorRoutes);
 app.use("/api/construction", ConstructionRoutes);
 
+app.use("/api/expenses", expenseRoutes);
+
 // Health Check (Optional but recommended for EC2 monitoring)
 app.get('/api/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'active', message: 'server running', timestamp: new Date().toISOString() });
@@ -119,7 +122,7 @@ app.get('/api/health', (req: Request, res: Response) => {
 // 404 handler — catches unmatched routes before they fall through to errorHandler
 app.use((req: Request, res: Response) => {
   res.status(404).json({ ok: false, message: `Route not found: ${req.originalUrl}` });
-//   return;
+  //   return;
 });
 
 app.use(errorHandler);

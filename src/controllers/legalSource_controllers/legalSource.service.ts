@@ -70,6 +70,22 @@ export const getLegalSources = async (
   return {sources} ;
 };
 
+
+export const getIsAllLegalSourcesVerified = async (
+  organizationId: string,
+  projectId: string
+): Promise<{sources: ILegalSource[] }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
+
+  const sources = await LegalSourceModel.find({ organizationId, projectId, isActive: true }).select("verificationStatus _id name regCode ")
+    .populate("verifiedBy", "_id userName")
+    .populate("createdBy", "_id userName")
+    .sort({ createdAt: -1 });
+
+  return {sources} ;
+};
+
+
 export const getLegalSourceById = async (
   organizationId: string,
   projectId: string,
@@ -145,3 +161,5 @@ export const isSourceSetVerified = async (projectId: string): Promise<boolean> =
   });
   return unverifiedCount === 0;
 };
+
+
