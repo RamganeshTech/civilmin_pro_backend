@@ -26,3 +26,45 @@ export const downloadProof = async (req: RoleBasedRequest, res: Response) => {
     return res.status(500).json({ message: "Error generating download link" });
   }
 };
+
+
+// in the forntend 
+
+
+// import { useState } from "react";
+
+// export const useDownloadFile = () => {
+//   const [loading, setLoading] = useState(false);
+//   const [error, setError] = useState<string | null>(null);
+
+//   const triggerDownload = async (key: string, filename?: string) => {
+//     setLoading(true);
+//     setError(null);
+//     try {
+//       const res = await fetch(`/api/download?key=${encodeURIComponent(key)}`);
+//       const data = await res.json();
+
+//       if (!data.ok) throw new Error(data.message || "Failed to get download link");
+
+//       const a = document.createElement("a");
+//       a.href = data.url;
+//       a.download = filename || "";
+//       document.body.appendChild(a);
+//       a.click();
+//       a.remove();
+//     } catch (err: any) {
+//       setError(err.message || "Download failed");
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   return { triggerDownload, loading, error };
+// };
+
+
+// const { triggerDownload, loading } = useDownloadFile();
+
+// <button onClick={() => triggerDownload(photo.key, photo.originalName)} disabled={loading}>
+//   Download
+// </button>

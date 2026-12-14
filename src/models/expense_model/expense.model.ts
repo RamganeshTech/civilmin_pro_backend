@@ -75,7 +75,7 @@ const expenseSchema = new Schema<IExpense>(
     { timestamps: true }
 );
 
-expenseSchema.pre("save", async function (this: IExpense & mongoose.Document) {
+expenseSchema.pre("validate", async function (this: IExpense & mongoose.Document) {
     if (!this.isNew) {
         return;
     }
