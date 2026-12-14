@@ -270,6 +270,61 @@ export const updateDefectMedia = async (
   }
 };
 
+export const deleteDefectMedia = async (
+  req: RoleBasedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { userId, role, userName } = req.user!;
+    const { organizationId, projectId, defectId } = req.params;
+    const { mediaStage, key } = req.body;
+
+    if (!organizationId) {
+      res.status(400).json({ ok: false, message: "organizationId is required" });
+      return;
+    }
+    if (!projectId) {
+      res.status(400).json({ ok: false, message: "projectId is required" });
+      return;
+    }
+    if (!defectId) {
+      res.status(400).json({ ok: false, message: "defectId is required" });
+      return;
+    }
+    if (!mediaStage) {
+      res.status(400).json({ ok: false, message: "mediaStage is required" });
+      return;
+    }
+    if (!key) {
+      res.status(400).json({ ok: false, message: "key is required" });
+      return;
+    }
+
+    const result = await defectService.deleteDefectMedia(
+      organizationId,
+      projectId,
+      defectId,
+      { actorId: userId as any, actorName: userName },
+      mediaStage,
+      key
+    );
+
+    await recordProjectAudit(
+      organizationId,
+      projectId,
+      { actorId: userId, actorName: userName, actorRole: role },
+      "DEFECT_MEDIA_DELETED",
+      `${mediaStage} photo removed from ${result.defect.defectNo} by ${userName}`,
+      { defectId, mediaStage, key }
+    );
+
+    res.status(200).json({ ok: true, data: result, message: "Media deleted successfully" });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const softDeleteDefect = async (
   req: RoleBasedRequest,
   res: Response,

@@ -111,7 +111,7 @@ export const getAllExpensesWithoutPagination = async (
     query: Pick<PaginationQuery, "category" | "status" | "projectId">
 ): Promise<IExpense[]> => {
     const filter: Record<string, unknown> = { organizationId, isActive: true };
-    if (query.category) filter.projectId = query.projectId;
+    if (query.projectId) filter.projectId = query.projectId;
     if (query.category) filter.category = query.category;
     if (query.status) filter.status = query.status;
 

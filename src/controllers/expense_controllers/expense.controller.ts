@@ -8,7 +8,7 @@ export const createExpense = async (
     next: NextFunction
 ): Promise<void> => {
     try {
-        const { userId, role, userName } = req.user!;
+        const { userId } = req.user!;
         const { organizationId, projectId } = req.params;
         const files = req.files as Express.Multer.File[];
 

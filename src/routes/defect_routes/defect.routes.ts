@@ -50,6 +50,12 @@ defectRoutes.patch(
 );
 
 defectRoutes.delete(
+  "/v1/:organizationId/:projectId/:defectId/media",
+  writeRoles,
+  defectController.deleteDefectMedia
+);
+
+defectRoutes.delete(
   "/v1/:organizationId/:projectId/:defectId",
   deleteRoles,
   defectController.softDeleteDefect

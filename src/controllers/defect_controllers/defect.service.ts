@@ -10,7 +10,7 @@ import {
  type DefectSeverity,
  type DefectStatus,
  DefectModel, } from "../../models/defect_model/defect.model.js";
-import { uploadFileToS3 } from "../../utils/s3Upload.js";
+import { deleteFileFromS3, uploadFileToS3 } from "../../utils/s3Upload.js";
 
 interface ICreateDefectInput {
   stage?: string;
@@ -312,6 +312,47 @@ export const updateDefectMedia = async (
         [`media.${mediaStage}`]: { $each: uploadedMedia },
         history: buildHistoryEntry(actor, actionText, color),
       },
+    },
+    { new: true }
+  );
+
+  if (!defect) throw new ApiError(404, "Defect not found");
+
+  return { defect };
+};
+
+export const deleteDefectMedia = async (
+  organizationId: string,
+  projectId: string,
+  defectId: string,
+  actor: IDefectActor,
+  mediaStage: DefectPhotoStage,
+  key: string
+): Promise<{ defect: IDefect }> => {
+  await assertProjectBelongsToOrg(organizationId, projectId);
+
+  if (!isValidObjectId(defectId)) throw new ApiError(400, "Invalid defectId");
+  if (mediaStage !== "before" && mediaStage !== "after") {
+    throw new ApiError(400, "mediaStage must be 'before' or 'after'");
+  }
+
+  const existing = await DefectModel.findOne({ _id: defectId, organizationId, projectId, isActive: true });
+  if (!existing) throw new ApiError(404, "Defect not found");
+
+  const media = (existing.media as any)[mediaStage] as IDefectProof[];
+  const target = media.find((m) => m.key === key);
+  if (!target) throw new ApiError(404, "Media item not found");
+
+  await deleteFileFromS3(target.key!);  
+
+  const actionText = mediaStage === "before" ? "Before photo removed" : "After photo removed";
+  const color: IDefectHistoryEntry["color"] = "red";
+
+  const defect = await DefectModel.findOneAndUpdate(
+    { _id: defectId, organizationId, projectId, isActive: true },
+    {
+      $pull: { [`media.${mediaStage}`]: { key } },
+      $push: { history: buildHistoryEntry(actor, actionText, color) },
     },
     { new: true }
   );

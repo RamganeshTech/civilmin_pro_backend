@@ -1,4 +1,4 @@
-import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
 import path from 'path';
@@ -169,4 +169,15 @@ export const processFiles = async (
 ): Promise<IUploadedFile[]> => {
   if (!filesArray || filesArray.length === 0) return [];
   return Promise.all(filesArray.map((file) => uploadFileToS3(file)));
+};
+
+
+
+
+export const deleteFileFromS3 = async (key: string): Promise<void> => {
+  const command = new DeleteObjectCommand({
+    Bucket: S3_BUCKET,
+    Key: key,
+  });
+  await s3.send(command);
 };
