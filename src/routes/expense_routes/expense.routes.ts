@@ -12,9 +12,9 @@ const writeRoles = multiAuthRole("owner", "admin", "cto", "staff");
 
 
 expenseRoutes.post("/v1/:organizationId/:projectId", writeRoles, upload.array("files", 20), expenseController.createExpense);
-expenseRoutes.get("/v1/:organizationId/:projectId", expenseController.getAllExpensesWithPagination);
-expenseRoutes.get("/v1/:organizationId/:projectId/all", expenseController.getAllExpensesWithoutPagination);
-expenseRoutes.get("/v1/:organizationId/:projectId/:expenseId", expenseController.getExpenseById);
+expenseRoutes.get("/v1/:organizationId/:projectId",  readRoles,expenseController.getAllExpensesWithPagination);
+expenseRoutes.get("/v1/:organizationId/:projectId/all", readRoles, expenseController.getAllExpensesWithoutPagination);
+expenseRoutes.get("/v1/:organizationId/:projectId/:expenseId", readRoles, expenseController.getExpenseById);
 expenseRoutes.put("/v1/:organizationId/:projectId/:expenseId", writeRoles, expenseController.updateExpense);
 expenseRoutes.put("/v1/:organizationId/:projectId/:expenseId/proofs", writeRoles, upload.array("files", 20), expenseController.updateExpenseProofs);
 expenseRoutes.delete("/v1/:organizationId/:projectId/:expenseId/proofs/:proofId", writeRoles, expenseController.deleteExpenseProof);

@@ -34,6 +34,7 @@ import projectAuditRoutes from './routes/projectAudit_routes/projectAudit.routes
 import gateControlRoutes from './routes/gateControl_routes/gateControl.routes.js';
 import expenseRoutes from './routes/expense_routes/expense.routes.js';
 import { downloadProof } from './controllers/download.controller.js';
+import expenseAnalyticsRoutes from './routes/expense_routes/expenseAnalytics.routes.js';
 
 // Load environment variables
 dotenv.config({ path: '.env' });
@@ -114,6 +115,7 @@ app.use("/api/cost-calculator", costCalculatorRoutes);
 app.use("/api/construction", ConstructionRoutes);
 
 app.use("/api/expenses", expenseRoutes);
+app.use("/api/expense-analytics", expenseAnalyticsRoutes);
 app.use("/api/download", downloadProof);
 
 // Health Check (Optional but recommended for EC2 monitoring)
