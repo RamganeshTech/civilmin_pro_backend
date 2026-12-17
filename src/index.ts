@@ -24,6 +24,7 @@ import controlRoutes from './routes/control_routes/control.routes.js';
 import legalSourceRoutes from './routes/legalSource_routes/legalSource.routes.js';
 import statutoryFormRoutes from './routes/statutoryForm_routes/statutoryForm.routes.js';
 import defectRoutes from './routes/defect_routes/defect.routes.js';
+import defectAnalyticsRoutes from './routes/defect_routes/defectAnalytics.routes.js';
 import rateMasterCategoryRoutes from './routes/rate_master_routes/rate_master_category_routes/rateMasterCategory.routes.js';
 import rateMasterItemRoutes from './routes/rate_master_routes/rate_Master_Item_routes/rateMasterItem.routes.js';
 import formulaCategoryRoutes from './routes/formula_routes/formulaCategory.routes.js';
@@ -104,6 +105,7 @@ app.use("/api/statutoryform", statutoryFormRoutes);
 app.use("/api/gatecontrol", gateControlRoutes);
 
 app.use("/api/defectRoutes", defectRoutes);
+app.use("/api/defect-analytics", defectAnalyticsRoutes);
 app.use("/api/project-audit", projectAuditRoutes);
 
 app.use("/api/rate-master-category", rateMasterCategoryRoutes);
